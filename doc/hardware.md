@@ -211,6 +211,7 @@ depend on the rule.
 | 16 | without bit 20000 of TVSHR, the memory window does not answer | the comment on this bit in SITS | no |
 | 17 | writes through the memory window use mode, shift and mask like TVRWIN, and leave TVRADR alone | SITS clears the mask before it gives the window to a program | yes |
 | 18 | reading the memory window in color write mode gives the plane with the number in TVSEL | none. LLOGO switches the mode off before reading | no |
+| 19 | the brightness grows linearly with the intensity | none, the simplest choice | yes |
 
 More about the uncertain ones:
 

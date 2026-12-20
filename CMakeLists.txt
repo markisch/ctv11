@@ -18,6 +18,9 @@ endif()
 add_library(device STATIC src/device.c)
 target_include_directories(device PUBLIC src)
 
+add_library(picture STATIC src/picture.c)
+target_link_libraries(picture PUBLIC device)
+
 add_library(net STATIC src/net.c)
 target_include_directories(net PUBLIC src)
 if(WIN32)
@@ -28,7 +31,7 @@ add_library(ten11 STATIC src/ten11.c)
 target_link_libraries(ten11 PUBLIC device net)
 
 add_executable(ctv11 src/main.c)
-target_link_libraries(ctv11 PRIVATE ten11)
+target_link_libraries(ctv11 PRIVATE picture ten11)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -38,6 +41,10 @@ if(BUILD_TESTING)
   add_executable(test_device tests/test_device.c)
   target_link_libraries(test_device PRIVATE device)
   add_test(NAME device COMMAND test_device)
+
+  add_executable(test_picture tests/test_picture.c)
+  target_link_libraries(test_picture PRIVATE picture)
+  add_test(NAME picture COMMAND test_picture)
 
   add_executable(test_net tests/test_net.c)
   target_link_libraries(test_net PRIVATE net)
