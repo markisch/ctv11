@@ -70,6 +70,7 @@ typedef struct Device {
 	uint16_t tvshr;
 	uint16_t tvmsk;
 	uint16_t tvdwin;
+	uint16_t data;		/* last data written to TVRWIN */
 	uint16_t tvcnsl[TVRCNS + 1];
 	uint16_t memory[DEVICE_PLANES][DEVICE_PLANE_WORDS];
 } Device;

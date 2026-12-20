@@ -160,7 +160,8 @@ mask before it gives the window to a program, so the mask applies there too **[I
 Writing TVRWIN writes one word. Writing minus *n* to TVWC then writes the same data *n* more times
 **[E]** ([TVTTY 70] lines 434 and 459, [TVRTLE 542] line 831). Writing 0 fills all 16K words **[E]**
 ([TVTTY 70] line 538). TVWC reads as 0 when the block is done **[E]**. Open SIMH's emulation of the
-Logo TVs does nothing when 0 is written ([SIMH-TV]).
+Logo TVs does nothing when 0 is written ([SIMH-TV]). `ctv11` takes the lowest 14 bits as the count,
+which gives both rules **[I]**, and does the whole block at once.
 
 After each word, TVRADR moves on by the increment. SITS computes its own addresses with a wraparound
 at 77660 and clears text lines that cross this point in one block, with bit 1000 of TVINCR set

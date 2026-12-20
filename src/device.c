@@ -28,6 +28,7 @@ reset(Device *device)
 	device->tvshr = 0;
 	device->tvmsk = 0;
 	device->tvdwin = 0;
+	device->data = 0;
 	memset(device->tvcnsl, 0, sizeof device->tvcnsl);
 }
 
@@ -88,6 +89,18 @@ write_data(Device *device, uint16_t data)
 	advance(device);
 }
 
+/* Write the last data again, as often as the negative count says.  The count
+ * has 14 bits, and 0 stands for the whole memory.  The program on the other
+ * side can't see a block in progress, because it is done at once. */
+static void
+write_block(Device *device, uint16_t count)
+{
+	int words = DEVICE_PLANE_WORDS - count % DEVICE_PLANE_WORDS;
+
+	while (words-- > 0)
+		write_data(device, device->data);
+}
+
 bool
 device_read(Device *device, uint32_t address, uint16_t *data)
 {
@@ -114,6 +127,9 @@ device_read(Device *device, uint32_t address, uint16_t *data)
 		return true;
 	case TVRADR:
 		*data = device->tvradr;
+		return true;
+	case TVWC:
+		*data = 0;	/* no block is in progress */
 		return true;
 	case TVDADR:
 		*data = device->tvdadr;
@@ -166,6 +182,9 @@ device_write(Device *device, uint32_t address, uint16_t data)
 	case TVRADR:
 		device->tvradr = data;
 		return true;
+	case TVWC:
+		write_block(device, data);
+		return true;
 	case TVDADR:
 		device->tvdadr = data;
 		return true;
@@ -179,6 +198,7 @@ device_write(Device *device, uint32_t address, uint16_t data)
 		device->tvdwin = data;
 		return true;
 	case TVRWIN:
+		device->data = data;
 		write_data(device, data);
 		return true;
 	case TVCNSL:
