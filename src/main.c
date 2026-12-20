@@ -29,6 +29,7 @@ typedef struct Options {
 	int port;		/* port of the PDP-11 with the Color TV */
 	int picture_port;	/* port to send the picture from, or 0 */
 	int scale;		/* size of the window, or 0 for no window */
+	bool log;		/* print all accesses to the device */
 } Options;
 
 typedef struct Program {
@@ -40,12 +41,13 @@ typedef struct Program {
 	Socket listener;	/* for the picture */
 } Program;
 
-static const Options default_options = { "127.0.0.1", 10014, 0, 1 };
+static const Options default_options = { "127.0.0.1", 10014, 0, 1, false };
 
 static void
 usage(FILE *out)
 {
-	fprintf(out, "usage: ctv11 [-h] [-i port] [-n] [-p port] [-s scale] [host]\n");
+	fprintf(out, "usage: ctv11 [-d] [-h] [-i port] [-n] [-p port] [-s scale] [host]\n");
+	fprintf(out, "  -d        print every access of the PDP-10 to the Color TV\n");
 	fprintf(out, "  -h        show this help\n");
 	fprintf(out, "  -i port   send the picture in PPM format to programs that connect\n"
 	             "            to this port from the same computer\n");
@@ -84,7 +86,9 @@ parse_options(int argc, char *argv[])
 	int i;
 
 	for (i = 1; i < argc && argv[i][0] == '-'; i++) {
-		if (strcmp(argv[i], "-h") == 0) {
+		if (strcmp(argv[i], "-d") == 0) {
+			options.log = true;
+		} else if (strcmp(argv[i], "-h") == 0) {
 			usage(stdout);
 			exit(EXIT_SUCCESS);
 		} else if (strcmp(argv[i], "-i") == 0 && i + 1 < argc) {
@@ -139,7 +143,7 @@ connect_to_pdp10(Program *program)
 	                                  CONNECT_TIMEOUT);
 	if (program->connection == NO_SOCKET)
 		return;
-	ten11_init(&program->ten11);
+	ten11_init(&program->ten11, program->options.log ? stderr : NULL);
 	report("connected");
 	if (has_window(program))
 		window_set_connected(true);

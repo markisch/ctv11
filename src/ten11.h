@@ -19,6 +19,8 @@
 #include "device.h"
 #include "net.h"
 
+#include <stdio.h>
+
 enum {
 	TEN11_MESSAGE_MAX = 6	/* bytes of the longest message after the length */
 };
@@ -27,6 +29,7 @@ enum {
 typedef struct Ten11 {
 	uint8_t buffer[2 + TEN11_MESSAGE_MAX];
 	size_t count;
+	FILE *log;	/* for a log of all accesses, or NULL */
 } Ten11;
 
 typedef enum {
@@ -35,8 +38,8 @@ typedef enum {
 	TEN11_BAD_MESSAGE	/* this is not a 10-11 interface */
 } Ten11Result;
 
-/* Begin with a new connection. */
-void ten11_init(Ten11 *ten11);
+/* Begin with a new connection.  log can be NULL. */
+void ten11_init(Ten11 *ten11, FILE *log);
 
 /* Receive from a connection that net_wait has found ready.  If this completes
  * a message, do what it says and answer it.  After any other result than

@@ -29,7 +29,7 @@ start(void)
 	pdp11 = net_accept(listener);
 	net_close(listener);
 	device_init(&device);
-	ten11_init(&ten11);
+	ten11_init(&ten11, NULL);
 }
 
 static void

@@ -547,6 +547,57 @@ test_clear_through_window(void)
 	CHECK_EQUAL(count_words(0), DEVICE_PLANE_WORDS);
 }
 
+static bool
+is_noted(int number)
+{
+	return device.assumptions >> number & 1;
+}
+
+/* A program that stays with what TVRTLE does when it draws lines depends on
+ * none of the doubtful assumptions. */
+static void
+test_nothing_noted(void)
+{
+	start_color_writes();
+	write_word(TVSHR, WINDOW_SETTING);
+	write_word(TVINCR, TVOFLO | TVCLRW | DEVICE_LINE_WORDS);
+	write_word(TVSEL, TVMOV | 5);
+	write_word(TVMSK, 0177776);
+	write_word(TVRWIN, 1);
+	write_word(TVWC, (uint16_t)-5);
+	write_word(WINDOW, 0177777);
+	CHECK_EQUAL(device.assumptions, 0);
+}
+
+static void
+test_noted_assumptions(void)
+{
+	start_color_writes();
+	write_word(TVRWIN, 1);
+	CHECK_EQUAL(is_noted(6), true);
+	CHECK_EQUAL(is_noted(8), false);
+	write_word(TVSEL, TVXOR | 5);
+	write_word(TVSHR, WINDOW_SETTING | 1);
+	write_word(TVRWIN, 0177777);
+	CHECK_EQUAL(is_noted(5), true);
+	CHECK_EQUAL(is_noted(8), true);
+	read_word(WINDOW);
+	CHECK_EQUAL(is_noted(4), true);
+	CHECK_EQUAL(is_noted(18), true);
+	write_word(TVCNSL, 1);
+	CHECK_EQUAL(is_noted(12), true);
+	write_word(TVINCR, TVOFLO | TVCLRW | 1);
+	write_word(TVRADR, 077656);
+	write_word(TVRWIN, 0);
+	CHECK_EQUAL(is_noted(9), true);
+	write_word(TVWC, 0100000);
+	CHECK_EQUAL(is_noted(10), true);
+	write_word(TVSEL, 0);
+	write_word(TVCNSL, 0);
+	write_word(TVRWIN, 0);
+	CHECK_EQUAL(is_noted(7), true);
+}
+
 int
 main(void)
 {
@@ -579,5 +630,7 @@ main(void)
 	test_window_combines();
 	test_window_read_in_color();
 	test_clear_through_window();
+	test_nothing_noted();
+	test_noted_assumptions();
 	return check_result();
 }

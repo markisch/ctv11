@@ -16,6 +16,18 @@ device_init(Device *device)
 	memset(device->map_source, VIDSW_BLANK, sizeof device->map_source);
 }
 
+/* Note that a program depends on an assumption. */
+static void
+note_assumption(Device *device, int number)
+{
+	uint32_t bit = (uint32_t)1 << number;
+
+	if (!(device->assumptions & bit)) {
+		device->assumptions |= bit;
+		device->new_assumptions |= bit;
+	}
+}
+
 /* Assumption 3: a reset clears all registers, also the bits written to TVINCR
  * together with the reset bit, and keeps the picture, the color map and the
  * connections of the video switch. */
@@ -44,6 +56,8 @@ memory_word(Device *device, uint16_t address)
 {
 	int plane = device->tvsel & TVRCNS;
 
+	if (plane >= DEVICE_PLANES || address >= 2 * DEVICE_PLANE_WORDS)
+		note_assumption(device, 4);
 	if (plane >= DEVICE_PLANES)
 		return NULL;
 	return &device->memory[plane][address / 2 % DEVICE_PLANE_WORDS];
@@ -89,12 +103,16 @@ write_color(Device *device, int address, uint16_t select)
 	int color = device->tvsel & TVRCNS;
 	int plane;
 
+	if (device->tvsel & TVRWMD && (device->tvsel & TVRWMD) != TVMOV)
+		note_assumption(device, 8);
 	for (plane = 0; plane < DEVICE_PLANES; plane++) {
 		int number = (device->tvcnsl[plane] & TVCLR) >> 13;
 		uint16_t data;
 
-		if (number == 0)
+		if (number == 0) {
+			note_assumption(device, 7);
 			continue;
+		}
 		data = color >> (number - 1) & 1 ? 0 : 0177777;
 		change_word(device, &device->memory[plane][address], data, select);
 	}
@@ -107,8 +125,10 @@ advance(Device *device)
 {
 	uint32_t address = device->tvradr + 2u * (device->tvincr & TVINC);
 
-	if ((device->tvincr & TVOFLO) && address >= PICTURE_BYTES)
+	if ((device->tvincr & TVOFLO) && address >= PICTURE_BYTES) {
+		note_assumption(device, 9);
 		address -= PICTURE_BYTES;
+	}
 	device->tvradr = (uint16_t)address;
 }
 
@@ -120,9 +140,15 @@ write_memory(Device *device, uint16_t address, uint16_t data)
 	uint16_t select = (uint16_t)~device->tvmsk;
 	uint16_t *word;
 
-	if ((device->tvsel & TVRWMD) != TVNSH)
+	if (address >= 2 * DEVICE_PLANE_WORDS)
+		note_assumption(device, 4);
+	if ((device->tvsel & TVRWMD) != TVNSH && (device->tvshr & TVSHCN) != 0) {
+		note_assumption(device, 5);
 		data = rotate_left(data, device->tvshr & TVSHCN);
+	}
 	if (device->tvincr & TVCLRW) {
+		if ((data & select) != select)
+			note_assumption(device, 6);
 		write_color(device, address / 2 % DEVICE_PLANE_WORDS, data & select);
 	} else {
 		word = memory_word(device, address);
@@ -147,6 +173,8 @@ write_block(Device *device, uint16_t count)
 {
 	int words = DEVICE_PLANE_WORDS - count % DEVICE_PLANE_WORDS;
 
+	if (count != 0 && count < 0140000)
+		note_assumption(device, 10);
 	while (words-- > 0)
 		write_data(device, device->data);
 }
@@ -249,6 +277,8 @@ device_read(Device *device, uint32_t address, uint16_t *data)
 		/* Assumption 18: color write mode makes no difference. */
 		if (!window_address(device, address, &memory_address))
 			return false;
+		if (device->tvincr & TVCLRW)
+			note_assumption(device, 18);
 		word = memory_word(device, memory_address);
 		*data = word != NULL ? *word : 0;
 		return true;
@@ -307,6 +337,8 @@ device_write(Device *device, uint32_t address, uint16_t data)
 		return true;
 	case TVCNSL:
 		device->tvcnsl[device->tvsel & TVRCNS] = data;
+		if (data & TVSCRL)
+			note_assumption(device, 12);
 		return true;
 	default:
 		/* Assumption 17: mode, shift and mask apply as for TVRWIN,

@@ -30,8 +30,11 @@ if(WIN32)
   target_link_libraries(net PUBLIC ws2_32)
 endif()
 
+add_library(log STATIC src/log.c)
+target_link_libraries(log PUBLIC device)
+
 add_library(ten11 STATIC src/ten11.c)
-target_link_libraries(ten11 PUBLIC device net)
+target_link_libraries(ten11 PUBLIC device net PRIVATE log)
 
 add_library(window STATIC src/window.c)
 target_link_libraries(window PUBLIC picture PRIVATE SDL2::SDL2)
@@ -47,6 +50,10 @@ if(BUILD_TESTING)
   add_executable(test_device tests/test_device.c)
   target_link_libraries(test_device PRIVATE device)
   add_test(NAME device COMMAND test_device)
+
+  add_executable(test_log tests/test_log.c)
+  target_link_libraries(test_log PRIVATE log)
+  add_test(NAME log COMMAND test_log)
 
   add_executable(test_picture tests/test_picture.c)
   target_link_libraries(test_picture PRIVATE picture PNG::PNG)

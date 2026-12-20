@@ -1,6 +1,7 @@
 /* Messages from the 10-11 interface, see ten11.h. */
 
 #include "ten11.h"
+#include "log.h"
 
 enum {
 	LENGTH_BYTES = 2
@@ -15,9 +16,10 @@ enum {
 };
 
 void
-ten11_init(Ten11 *ten11)
+ten11_init(Ten11 *ten11, FILE *log)
 {
 	ten11->count = 0;
+	ten11->log = log;
 }
 
 static bool
@@ -38,29 +40,33 @@ send_data(Socket connection, uint16_t data)
 
 /* Do what a complete message says. */
 static Ten11Result
-handle_message(const uint8_t *message, size_t length, Device *device, Socket connection)
+handle_message(const Ten11 *ten11, size_t length, Device *device, Socket connection)
 {
-	uint32_t address;
-	uint16_t data;
+	const uint8_t *message = ten11->buffer + LENGTH_BYTES;
+	Access access = { false, 0, 0, false };
 	bool sent;
 
 	if (length < 4)
 		return TEN11_BAD_MESSAGE;
-	address = (uint32_t)message[1] << 16 | (uint32_t)message[2] << 8 | message[3];
+	access.address = (uint32_t)message[1] << 16 | (uint32_t)message[2] << 8 | message[3];
 	if (message[0] == WRITE && length == 6) {
-		data = (uint16_t)(message[4] << 8 | message[5]);
-		if (device_write(device, address, data))
-			sent = send_answer(connection, DONE);
-		else
-			sent = send_answer(connection, TIMEOUT);
+		access.is_write = true;
+		access.data = (uint16_t)(message[4] << 8 | message[5]);
+		access.done = device_write(device, access.address, access.data);
 	} else if (message[0] == READ && length == 4) {
-		if (device_read(device, address, &data))
-			sent = send_data(connection, data);
-		else
-			sent = send_answer(connection, TIMEOUT);
+		access.done = device_read(device, access.address, &access.data);
 	} else {
 		return TEN11_BAD_MESSAGE;
 	}
+	if (ten11->log != NULL)
+		log_access(ten11->log, &access, device);
+
+	if (!access.done)
+		sent = send_answer(connection, TIMEOUT);
+	else if (access.is_write)
+		sent = send_answer(connection, DONE);
+	else
+		sent = send_data(connection, access.data);
 	return sent ? TEN11_OK : TEN11_ENDED;
 }
 
@@ -90,5 +96,5 @@ ten11_receive(Ten11 *ten11, Device *device, Socket connection)
 		return TEN11_OK;
 	}
 	ten11->count = 0;
-	return handle_message(ten11->buffer + LENGTH_BYTES, length, device, connection);
+	return handle_message(ten11, length, device, connection);
 }

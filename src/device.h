@@ -114,6 +114,11 @@ typedef struct Device {
 	uint8_t map_source[DEVICE_MAP_INPUTS];	/* set with VIDSW */
 	uint16_t colors[DEVICE_SLOTS][3];
 	uint16_t memory[DEVICE_PLANES][DEVICE_PLANE_WORDS];
+
+	/* Bit n stands for Assumption n.  The doubtful ones are noted here when
+	 * a program depends on them for the first time. */
+	uint32_t assumptions;
+	uint32_t new_assumptions;	/* not yet reported */
 } Device;
 
 /* Set the device to the state after power on, with all memory 0 and the color
