@@ -118,8 +118,8 @@ The video switch connects planes to the color map. Its outputs 30 to 35 are the 
 map, lowest bit first **[E]** ([NLOGO 31] line 3157, [TVRTLE 542] line 584). TVRTLE, SPIRO and FTV
 all connect planes 0 to 3 to outputs 30 to 33. NLOGO, the Logo of the PDP-11/45, uses up to four
 planes, whichever SITS has free, and connects the remaining outputs to the blank source 17 **[E]**
-([NLOGO 31] lines 3138 to 3164). `ctv11` does not emulate the switch yet and always shows planes 0
-to 3.
+([NLOGO 31] lines 3138 to 3164). The other outputs lead to the black and white TVs
+**[I]**, which `ctv11` does not show.
 
 The scroll position tells where in the memory the picture starts. SITS lets it wrap at 7766, which
 is again 454 lines **[E]** ([TVTTY 70] line 260). So the first line of the memory follows the last
@@ -129,7 +129,7 @@ one on the screen **[I]**. The color programs leave the position at 0.
 
 - A point has 4 bits, so 16 colors can be on the screen at once **[E]** ([AIM-361], section 9).
 - The color map board has 6 address bits and 6 video inputs, so 64 slots **[E]** ([CLRMAP WLS]). The
-  programs use slots 0 to 15 **[E]**. We take the two unused inputs as 0 **[I]**.
+  programs use slots 0 to 15 **[E]**.
 - Each of red, green and blue has 9 bits, from 0 to 511 **[E]** ([CLRMAP WLS], [TVRTLE 542] line
   966, [SPIRO 154] line 1286). The design note planned only 8 bits ([TVS 2]).
 - How intensity became brightness on the screen is not known **[?]**. `ctv11` scales linearly to 8
@@ -194,8 +194,8 @@ depend on the rule.
 | No. | Rule | Reason | Needed |
 |---|---|---|---|
 | 1 | 454 lines are visible | SITS and AIM-361, against a comment in TVRTLE | yes |
-| 2 | all memory is 0 at power on | none, our choice | no |
-| 3 | a reset clears all registers and keeps picture and color map | see below | yes |
+| 2 | all memory is 0 and the color map is not connected at power on | none, our choice | no |
+| 3 | a reset clears all registers and keeps the picture, the color map and the video switch | see below | yes |
 | 4 | planes above 3 read as 0, the highest address bit has no effect | SITS has four channels | no |
 | 5 | the shift rotates left, before the mask applies | Open SIMH's emulation | no |
 | 6 | points that are 0 in the data keep their color | see below | yes |
@@ -207,6 +207,7 @@ depend on the rule.
 | 12 | scrolling wraps after line 454 | scroll limit in SITS | no |
 | 13 | reading TVRWIN leaves TVRADR alone | NLOGO reads several planes in a row | yes |
 | 14 | color number *n* in TVCNSL stands for bit *n* - 1 of the color | TVRTLE, against NLOGO, see below | yes |
+| 15 | a blank input of the color map counts as 0 | the programs use slots 0 to 15 with four planes | yes |
 
 More about the uncertain ones:
 

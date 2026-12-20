@@ -26,6 +26,7 @@ enum {
 /* Color map */
 enum {
 	DEVICE_SLOTS = 64,		/* colors in the map */
+	DEVICE_MAP_INPUTS = 6,		/* video inputs, one for each bit of a slot */
 	DEVICE_INTENSITY_MAX = 0777	/* brightest value */
 };
 
@@ -47,6 +48,14 @@ enum {
 	TVDWIN = 0764156,	/* data of disk transfers, not emulated */
 	TVRWIN = 0764160,	/* data at TVRADR */
 	TVCNSL = 0764162	/* settings of the selected plane */
+};
+
+/* Fields of VIDSW */
+enum {
+	VIDSW_SOURCE = 0377,	/* number of a plane, others are blank */
+	VIDSW_OUTPUT = 0177400,
+	VIDSW_MAP = 030,	/* output to the lowest input of the color map */
+	VIDSW_BLANK = 017	/* source without a picture */
 };
 
 /* Fields of COLORA */
@@ -100,12 +109,14 @@ typedef struct Device {
 	uint16_t tvdwin;
 	uint16_t data;		/* last data written to TVRWIN */
 	uint16_t tvcnsl[TVRCNS + 1];
+	uint8_t map_source[DEVICE_MAP_INPUTS];	/* set with VIDSW */
 	uint16_t colors[DEVICE_SLOTS][3];
 	uint16_t memory[DEVICE_PLANES][DEVICE_PLANE_WORDS];
 } Device;
 
-/* Set the device to the state after power on, with all memory 0.
- * Assumption 2: the real memory surely held random contents then. */
+/* Set the device to the state after power on, with all memory 0 and the color
+ * map connected to nothing.
+ * Assumption 2: the real device surely held random contents then. */
 void device_init(Device *device);
 
 /* Read or write the 16-bit word at an address of the bus.

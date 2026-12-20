@@ -33,6 +33,23 @@ write_over(uint16_t old, uint16_t data)
 	return device.memory[0][0];
 }
 
+/* Connect an input of the color map. */
+static void
+connect(int input, int source)
+{
+	write_word(VIDSW, (VIDSW_MAP + input) << 8 | source);
+}
+
+/* Connect plane 0 to the lowest input of the color map, and so on. */
+static void
+connect_planes(void)
+{
+	int plane;
+
+	for (plane = 0; plane < DEVICE_PLANES; plane++)
+		connect(plane, plane);
+}
+
 static void
 test_registers(void)
 {
@@ -77,7 +94,7 @@ test_console_register(void)
 }
 
 /* Assumption 3.  A reset clears the registers, with all of TVINCR, and keeps the
- * picture and the color map. */
+ * picture, the color map and the video switch. */
 static void
 test_reset(void)
 {
@@ -85,6 +102,7 @@ test_reset(void)
 	write_word(TVRWIN, 0123456);
 	write_word(COLORD, 0765);
 	write_word(COLORA, 3);
+	connect(2, 1);
 	write_word(TVMSK, 0177777);
 	write_word(TVSHR, 035400);
 	write_word(TVINCR, 0177774);
@@ -92,6 +110,7 @@ test_reset(void)
 	CHECK_EQUAL(read_word(TVMSK), 0);
 	CHECK_EQUAL(read_word(TVSHR), 0);
 	CHECK_EQUAL(device.colors[3][DEVICE_RED], 0765);
+	CHECK_EQUAL(device.map_source[2], 1);
 	CHECK_EQUAL(read_word(TVRWIN), 0123456);
 }
 
@@ -298,6 +317,7 @@ start_color_writes(void)
 	int plane;
 
 	device_init(&device);
+	connect_planes();
 	for (plane = 0; plane < DEVICE_PLANES; plane++) {
 		write_word(TVSEL, plane);
 		write_word(TVCNSL, (plane + 1) << 13);
@@ -369,6 +389,7 @@ static void
 test_points(void)
 {
 	device_init(&device);
+	connect_planes();
 	device.memory[0][DEVICE_LINE_WORDS + 1] = 0040000;
 	CHECK_EQUAL(device_slot(&device, 16, 1), 017);
 	CHECK_EQUAL(device_slot(&device, 17, 1), 016);
@@ -382,6 +403,7 @@ test_reversed_planes(void)
 	int plane;
 
 	device_init(&device);
+	connect_planes();
 	for (plane = 0; plane < DEVICE_PLANES; plane++) {
 		write_word(TVSEL, plane);
 		write_word(TVCNSL, TVREV);
@@ -398,11 +420,43 @@ static void
 test_scroll(void)
 {
 	device_init(&device);
+	connect_planes();
 	device.memory[0][0] = 0100000;
 	device.memory[0][DEVICE_LINE_WORDS] = 0040000;
 	write_word(TVCNSL, 9);
 	CHECK_EQUAL(device_slot(&device, 1, 0), 016);
 	CHECK_EQUAL(device_slot(&device, 0, DEVICE_HEIGHT - 1), 016);
+}
+
+/* Any plane can drive any input of the color map.  NLOGO uses the planes that
+ * are free. */
+static void
+test_video_switch(void)
+{
+	device_init(&device);
+	device.memory[2][0] = 0077777;
+	device.memory[3][0] = 0137777;
+	connect(0, 3);
+	connect(5, 2);
+	CHECK_EQUAL(device_slot(&device, 0, 0), 040);
+	CHECK_EQUAL(device_slot(&device, 1, 0), 001);
+
+	/* Other outputs don't change the color map. */
+	write_word(VIDSW, (VIDSW_MAP - 1) << 8 | 2);
+	write_word(VIDSW, (VIDSW_MAP + DEVICE_MAP_INPUTS) << 8 | 2);
+	CHECK_EQUAL(device_slot(&device, 0, 0), 040);
+}
+
+/* Assumption 15.  A blank input of the color map counts as 0. */
+static void
+test_blank_inputs(void)
+{
+	device_init(&device);
+	CHECK_EQUAL(device_slot(&device, 0, 0), 0);
+	connect_planes();
+	CHECK_EQUAL(device_slot(&device, 0, 0), 017);
+	connect(1, VIDSW_BLANK);
+	CHECK_EQUAL(device_slot(&device, 0, 0), 015);
 }
 
 int
@@ -430,5 +484,7 @@ main(void)
 	test_points();
 	test_reversed_planes();
 	test_scroll();
+	test_video_switch();
+	test_blank_inputs();
 	return check_result();
 }

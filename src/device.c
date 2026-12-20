@@ -13,10 +13,12 @@ void
 device_init(Device *device)
 {
 	memset(device, 0, sizeof *device);
+	memset(device->map_source, VIDSW_BLANK, sizeof device->map_source);
 }
 
 /* Assumption 3: a reset clears all registers, also the bits written to TVINCR
- * together with the reset bit, and keeps the picture and the color map. */
+ * together with the reset bit, and keeps the picture, the color map and the
+ * connections of the video switch. */
 static void
 reset(Device *device)
 {
@@ -142,6 +144,17 @@ write_block(Device *device, uint16_t count)
 		write_data(device, device->data);
 }
 
+/* Connect a source to an output.  Only the outputs to the color map matter,
+ * because the other ones led to the black and white TVs. */
+static void
+switch_video(Device *device)
+{
+	int input = ((device->vidsw & VIDSW_OUTPUT) >> 8) - VIDSW_MAP;
+
+	if (input >= 0 && input < DEVICE_MAP_INPUTS)
+		device->map_source[input] = device->vidsw & VIDSW_SOURCE;
+}
+
 /* Store the intensity in COLORD for the colors that are 0 in COLORA. */
 static void
 write_color_map(Device *device)
@@ -224,6 +237,7 @@ device_write(Device *device, uint32_t address, uint16_t data)
 		return true;
 	case VIDSW:
 		device->vidsw = data;
+		switch_video(device);
 		return true;
 	case COLORA:
 		device->colora = data;
@@ -270,22 +284,28 @@ device_write(Device *device, uint32_t address, uint16_t data)
 
 /* Assumption 11: a plane is shown inverted, unless TVREV is set.
  * Assumption 12: scrolled pictures go on with the first line of the memory
- * after the last one. */
+ * after the last one.
+ * Assumption 15: a blank input of the color map counts as 0. */
 int
 device_slot(const Device *device, int x, int y)
 {
 	int slot = 0;
-	int plane;
+	int input;
 
-	for (plane = 0; plane < DEVICE_PLANES; plane++) {
-		uint16_t console = device->tvcnsl[plane];
-		int address = y * DEVICE_LINE_WORDS + x / 16 + 4 * (console & TVSCRL);
-		uint16_t word = device->memory[plane][address % PICTURE_WORDS];
-		int bit = word >> (15 - x % 16) & 1;
+	for (input = 0; input < DEVICE_MAP_INPUTS; input++) {
+		int plane = device->map_source[input];
+		uint16_t console, word;
+		int address, bit;
 
+		if (plane >= DEVICE_PLANES)
+			continue;
+		console = device->tvcnsl[plane];
+		address = y * DEVICE_LINE_WORDS + x / 16 + 4 * (console & TVSCRL);
+		word = device->memory[plane][address % PICTURE_WORDS];
+		bit = word >> (15 - x % 16) & 1;
 		if (!(console & TVREV))
 			bit = !bit;
-		slot |= bit << plane;
+		slot |= bit << input;
 	}
 	return slot;
 }
