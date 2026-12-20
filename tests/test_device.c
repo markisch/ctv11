@@ -1,7 +1,7 @@
 /* Tests of the registers and of writing to the picture memory.
  *
- * A comment "Assumed" marks rules that the sources don't prove.
- * doc/hardware.md gives the reasons. */
+ * "Assumption" marks rules that the sources don't prove, with their number in
+ * doc/hardware.md. */
 
 #include "check.h"
 #include "device.h"
@@ -76,19 +76,22 @@ test_console_register(void)
 	CHECK_EQUAL(read_word(TVCNSL), 0040000);
 }
 
-/* Assumed.  A reset clears the registers, with all of TVINCR, and keeps the
- * picture. */
+/* Assumption 3.  A reset clears the registers, with all of TVINCR, and keeps the
+ * picture and the color map. */
 static void
 test_reset(void)
 {
 	device_init(&device);
 	write_word(TVRWIN, 0123456);
+	write_word(COLORD, 0765);
+	write_word(COLORA, 3);
 	write_word(TVMSK, 0177777);
 	write_word(TVSHR, 035400);
 	write_word(TVINCR, 0177774);
 	CHECK_EQUAL(read_word(TVINCR), 0);
 	CHECK_EQUAL(read_word(TVMSK), 0);
 	CHECK_EQUAL(read_word(TVSHR), 0);
+	CHECK_EQUAL(device.colors[3][DEVICE_RED], 0765);
 	CHECK_EQUAL(read_word(TVRWIN), 0123456);
 }
 
@@ -104,7 +107,7 @@ test_planes(void)
 	write_word(TVSEL, 1);
 	CHECK_EQUAL(read_word(TVRWIN), 0);
 
-	/* Assumed.  Other planes don't exist. */
+	/* Assumption 4.  Other planes don't exist. */
 	write_word(TVSEL, DEVICE_PLANES);
 	write_word(TVRWIN, 0123456);
 	CHECK_EQUAL(read_word(TVRWIN), 0);
@@ -139,7 +142,7 @@ test_mask(void)
 	}
 }
 
-/* Assumed.  The shift is a rotation to the left, and the mask applies to the
+/* Assumption 5.  The shift is a rotation to the left, and the mask applies to the
  * shifted data. */
 static void
 test_shift(void)
@@ -167,13 +170,13 @@ test_increment(void)
 	CHECK_EQUAL(device.memory[0][1], 1);
 	CHECK_EQUAL(device.memory[0][1 + DEVICE_LINE_WORDS], 2);
 
-	/* Assumed.  Reading leaves the address alone. */
+	/* Assumption 13.  Reading leaves the address alone. */
 	write_word(TVRADR, 2);
 	read_word(TVRWIN);
 	CHECK_EQUAL(read_word(TVRADR), 2);
 }
 
-/* Assumed.  The picture ends after 454 lines, and only TVOFLO makes the
+/* Assumption 9.  The picture ends after 454 lines, and only TVOFLO makes the
  * address wrap there. */
 static void
 test_wraparound(void)
@@ -250,7 +253,7 @@ test_block_fills_memory(void)
 	CHECK_EQUAL(read_word(TVWC), 0);
 }
 
-/* Assumed.  A block with TVOFLO goes on at the top of the picture. */
+/* Assumption 9.  A block with TVOFLO goes on at the top of the picture. */
 static void
 test_block_wraps(void)
 {
@@ -263,6 +266,143 @@ test_block_wraps(void)
 	CHECK_EQUAL(device.memory[0][0], 0123456);
 	CHECK_EQUAL(device.memory[0][1], 0123456);
 	CHECK_EQUAL(count_words(0123456), 3);
+}
+
+/* TVRTLE adds 300 to the slot for red, 500 for green and 600 for blue. */
+static void
+test_color_map(void)
+{
+	device_init(&device);
+	write_word(COLORD, 0111);
+	write_word(COLORA, 0303);
+	write_word(COLORD, 0222);
+	write_word(COLORA, 0503);
+	write_word(COLORD, 0333);
+	write_word(COLORA, 0603);
+	CHECK_EQUAL(device.colors[3][DEVICE_RED], 0111);
+	CHECK_EQUAL(device.colors[3][DEVICE_GREEN], 0222);
+	CHECK_EQUAL(device.colors[3][DEVICE_BLUE], 0333);
+
+	/* All three parts at once, with 9 bits each */
+	write_word(COLORD, 0177765);
+	write_word(COLORA, 077);
+	CHECK_EQUAL(device.colors[077][DEVICE_RED], 0765);
+	CHECK_EQUAL(device.colors[077][DEVICE_GREEN], 0765);
+	CHECK_EQUAL(device.colors[077][DEVICE_BLUE], 0765);
+}
+
+/* Set the device up for drawing as TVRTLE and SPIRO do. */
+static void
+start_color_writes(void)
+{
+	int plane;
+
+	device_init(&device);
+	for (plane = 0; plane < DEVICE_PLANES; plane++) {
+		write_word(TVSEL, plane);
+		write_word(TVCNSL, (plane + 1) << 13);
+	}
+	write_word(TVINCR, TVCLRW);
+}
+
+/* Assumption 14.  The color number n stands for bit n - 1 of the color. */
+static void
+test_color_write(void)
+{
+	int color;
+
+	start_color_writes();
+	for (color = 0; color < 16; color++) {
+		write_word(TVSEL, color);
+		write_word(TVMSK, (uint16_t)~(0100000 >> color));
+		write_word(TVRWIN, 0177777);
+	}
+	for (color = 0; color < 16; color++)
+		CHECK_EQUAL(device_slot(&device, color, 0), color);
+
+	/* The planes hold the bits inverted. */
+	CHECK_EQUAL(device.memory[0][0], 0125252);
+	CHECK_EQUAL(device.memory[3][0], 0177400);
+}
+
+/* Assumption 6.  Points that are 0 in the data keep their color. */
+static void
+test_color_write_zeros(void)
+{
+	start_color_writes();
+	write_word(TVSEL, 5);
+	write_word(TVRWIN, 0177777);
+	write_word(TVSEL, 012);
+	write_word(TVRWIN, 0040000);
+	CHECK_EQUAL(device_slot(&device, 0, 0), 5);
+	CHECK_EQUAL(device_slot(&device, 1, 0), 012);
+	CHECK_EQUAL(device_slot(&device, 2, 0), 5);
+}
+
+/* Assumption 7.  A plane with the color number 0 takes no part in color writes. */
+static void
+test_color_number_zero(void)
+{
+	start_color_writes();
+	write_word(TVSEL, 2);
+	write_word(TVCNSL, 0);
+	write_word(TVSEL, 0);
+	write_word(TVRWIN, 0177777);
+	CHECK_EQUAL(device.memory[1][0], 0177777);
+	CHECK_EQUAL(device.memory[2][0], 0);
+}
+
+static void
+test_color_block(void)
+{
+	start_color_writes();
+	write_word(TVINCR, TVCLRW | 1);
+	write_word(TVSEL, 7);
+	write_word(TVRWIN, 0177777);
+	write_word(TVWC, 0);
+	CHECK_EQUAL(device_slot(&device, 0, 0), 7);
+	CHECK_EQUAL(device_slot(&device, DEVICE_WIDTH - 1, DEVICE_HEIGHT - 1), 7);
+}
+
+/* The highest bit of a word is the leftmost point. */
+static void
+test_points(void)
+{
+	device_init(&device);
+	device.memory[0][DEVICE_LINE_WORDS + 1] = 0040000;
+	CHECK_EQUAL(device_slot(&device, 16, 1), 017);
+	CHECK_EQUAL(device_slot(&device, 17, 1), 016);
+	CHECK_EQUAL(device_slot(&device, 18, 1), 017);
+}
+
+/* Assumption 11.  TVREV undoes the inversion, as FTV needs it. */
+static void
+test_reversed_planes(void)
+{
+	int plane;
+
+	device_init(&device);
+	for (plane = 0; plane < DEVICE_PLANES; plane++) {
+		write_word(TVSEL, plane);
+		write_word(TVCNSL, TVREV);
+	}
+	write_word(TVSEL, 3);
+	write_word(TVRWIN, 0100000);
+	CHECK_EQUAL(device_slot(&device, 0, 0), 010);
+	CHECK_EQUAL(device_slot(&device, 1, 0), 0);
+}
+
+/* A line has 9 words of 64 bits.
+ * Assumption 12.  The last line is followed by the first. */
+static void
+test_scroll(void)
+{
+	device_init(&device);
+	device.memory[0][0] = 0100000;
+	device.memory[0][DEVICE_LINE_WORDS] = 0040000;
+	write_word(TVCNSL, 9);
+	CHECK_EQUAL(device_slot(&device, 1, 0), 016);
+	CHECK_EQUAL(device_slot(&device, 0, DEVICE_HEIGHT - 1), 016);
 }
 
 int
@@ -282,5 +422,13 @@ main(void)
 	test_block_combines();
 	test_block_fills_memory();
 	test_block_wraps();
+	test_color_map();
+	test_color_write();
+	test_color_write_zeros();
+	test_color_number_zero();
+	test_color_block();
+	test_points();
+	test_reversed_planes();
+	test_scroll();
 	return check_result();
 }

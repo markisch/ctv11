@@ -5,7 +5,8 @@
 #include <string.h>
 
 enum {
-	PICTURE_BYTES = 2 * DEVICE_LINE_WORDS * DEVICE_HEIGHT	/* 77660 octal */
+	PICTURE_WORDS = DEVICE_LINE_WORDS * DEVICE_HEIGHT,
+	PICTURE_BYTES = 2 * PICTURE_WORDS	/* 77660 octal */
 };
 
 void
@@ -14,7 +15,8 @@ device_init(Device *device)
 	memset(device, 0, sizeof *device);
 }
 
-/* A reset clears all registers and keeps the picture. */
+/* Assumption 3: a reset clears all registers, also the bits written to TVINCR
+ * together with the reset bit, and keeps the picture and the color map. */
 static void
 reset(Device *device)
 {
@@ -32,8 +34,9 @@ reset(Device *device)
 	memset(device->tvcnsl, 0, sizeof device->tvcnsl);
 }
 
-/* The word of the selected plane at a byte address,
- * or NULL if there is no such plane. */
+/* The word of the selected plane at a byte address, or NULL if there is no
+ * such plane.
+ * Assumption 4: the highest bit of the address has no effect. */
 static uint16_t *
 memory_word(Device *device, uint16_t address)
 {
@@ -44,6 +47,7 @@ memory_word(Device *device, uint16_t address)
 	return &device->memory[plane][address / 2 % DEVICE_PLANE_WORDS];
 }
 
+/* Assumption 5: the shift is a rotation to the left. */
 static uint16_t
 rotate_left(uint16_t data, int count)
 {
@@ -52,23 +56,50 @@ rotate_left(uint16_t data, int count)
 	return (uint16_t)(data << count | data >> (16 - count));
 }
 
-/* Combine data with the old contents of a word as TVSEL, TVSHR and TVMSK say. */
-static uint16_t
-combine(const Device *device, uint16_t old, uint16_t data)
+/* Change the bits of a word that are 1 in select, in the write mode of TVSEL. */
+static void
+change_word(const Device *device, uint16_t *word, uint16_t data, uint16_t select)
 {
-	int mode = device->tvsel & TVRWMD;
-	uint16_t mask = device->tvmsk;
-
-	if (mode != TVNSH)
-		data = rotate_left(data, device->tvshr & TVSHCN);
-	if (mode == TVIOR)
-		data |= old;
-	else if (mode == TVXOR)
-		data ^= old;
-	return (uint16_t)((old & mask) | (data & ~mask));
+	data &= select;
+	switch (device->tvsel & TVRWMD) {
+	case TVIOR:
+		*word |= data;
+		break;
+	case TVXOR:
+		*word ^= data;
+		break;
+	default:
+		*word = (uint16_t)((*word & ~select) | data);
+		break;
+	}
 }
 
-/* Move TVRADR on to the next word to be written. */
+/* Give the points that are 1 in select the color in TVSEL.  The color number
+ * in TVCNSL tells a plane which bit of the color it holds, counted from 1.
+ * The memory holds the bits inverted.
+ * Assumption 6: points that are 0 in the data keep their color.
+ * Assumption 7: a plane with the number 0 doesn't take part.
+ * Assumption 8: the write modes apply to each plane.
+ * Assumption 14: the number n stands for bit n - 1. */
+static void
+write_color(Device *device, int address, uint16_t select)
+{
+	int color = device->tvsel & TVRCNS;
+	int plane;
+
+	for (plane = 0; plane < DEVICE_PLANES; plane++) {
+		int number = (device->tvcnsl[plane] & TVCLR) >> 13;
+		uint16_t data;
+
+		if (number == 0)
+			continue;
+		data = color >> (number - 1) & 1 ? 0 : 0177777;
+		change_word(device, &device->memory[plane][address], data, select);
+	}
+}
+
+/* Move TVRADR on to the next word to be written.
+ * Assumption 9: with TVOFLO, the address wraps after the last line shown. */
 static void
 advance(Device *device)
 {
@@ -79,19 +110,29 @@ advance(Device *device)
 	device->tvradr = (uint16_t)address;
 }
 
+/* Write data at TVRADR.
+ * Assumption 5: the mask applies to the data after the shift. */
 static void
 write_data(Device *device, uint16_t data)
 {
-	uint16_t *word = memory_word(device, device->tvradr);
+	uint16_t select = (uint16_t)~device->tvmsk;
+	uint16_t *word;
 
-	if (word != NULL)
-		*word = combine(device, *word, data);
+	if ((device->tvsel & TVRWMD) != TVNSH)
+		data = rotate_left(data, device->tvshr & TVSHCN);
+	if (device->tvincr & TVCLRW) {
+		write_color(device, device->tvradr / 2 % DEVICE_PLANE_WORDS, data & select);
+	} else {
+		word = memory_word(device, device->tvradr);
+		if (word != NULL)
+			change_word(device, word, data, select);
+	}
 	advance(device);
 }
 
-/* Write the last data again, as often as the negative count says.  The count
- * has 14 bits, and 0 stands for the whole memory.  The program on the other
- * side can't see a block in progress, because it is done at once. */
+/* Write the last data again, as often as the negative count says.  0 stands
+ * for the whole memory.  Unlike the hardware, this does the block at once.
+ * Assumption 10: the count has 14 bits. */
 static void
 write_block(Device *device, uint16_t count)
 {
@@ -99,6 +140,21 @@ write_block(Device *device, uint16_t count)
 
 	while (words-- > 0)
 		write_data(device, device->data);
+}
+
+/* Store the intensity in COLORD for the colors that are 0 in COLORA. */
+static void
+write_color_map(Device *device)
+{
+	uint16_t *color = device->colors[device->colora & COLORA_SLOT];
+	uint16_t intensity = device->colord & DEVICE_INTENSITY_MAX;
+
+	if (!(device->colora & COLORA_RED))
+		color[DEVICE_RED] = intensity;
+	if (!(device->colora & COLORA_GREEN))
+		color[DEVICE_GREEN] = intensity;
+	if (!(device->colora & COLORA_BLUE))
+		color[DEVICE_BLUE] = intensity;
 }
 
 bool
@@ -144,6 +200,8 @@ device_read(Device *device, uint32_t address, uint16_t *data)
 		*data = device->tvdwin;
 		return true;
 	case TVRWIN:
+		/* Assumption 13: reading leaves TVRADR alone. */
+		/* Assumption 4: a plane that doesn't exist reads as 0. */
 		word = memory_word(device, device->tvradr);
 		*data = word != NULL ? *word : 0;
 		return true;
@@ -169,6 +227,7 @@ device_write(Device *device, uint32_t address, uint16_t data)
 		return true;
 	case COLORA:
 		device->colora = data;
+		write_color_map(device);
 		return true;
 	case TVINCR:
 		if (data & TVRSET)
@@ -207,4 +266,26 @@ device_write(Device *device, uint32_t address, uint16_t data)
 	default:
 		return false;
 	}
+}
+
+/* Assumption 11: a plane is shown inverted, unless TVREV is set.
+ * Assumption 12: scrolled pictures go on with the first line of the memory
+ * after the last one. */
+int
+device_slot(const Device *device, int x, int y)
+{
+	int slot = 0;
+	int plane;
+
+	for (plane = 0; plane < DEVICE_PLANES; plane++) {
+		uint16_t console = device->tvcnsl[plane];
+		int address = y * DEVICE_LINE_WORDS + x / 16 + 4 * (console & TVSCRL);
+		uint16_t word = device->memory[plane][address % PICTURE_WORDS];
+		int bit = word >> (15 - x % 16) & 1;
+
+		if (!(console & TVREV))
+			bit = !bit;
+		slot |= bit << plane;
+	}
+	return slot;
 }
