@@ -15,10 +15,17 @@ else()
   add_compile_options(-Wall -Wextra -pedantic)
 endif()
 
+add_library(device STATIC src/device.c)
+target_include_directories(device PUBLIC src)
+
 add_executable(ctv11 src/main.c)
 
 include(CTest)
 if(BUILD_TESTING)
   add_test(NAME help COMMAND ctv11 -h)
   set_tests_properties(help PROPERTIES PASS_REGULAR_EXPRESSION "usage: ctv11")
+
+  add_executable(test_device tests/test_device.c)
+  target_link_libraries(test_device PRIVATE device)
+  add_test(NAME device COMMAND test_device)
 endif()

@@ -162,6 +162,10 @@ Writing TVRWIN writes one word. Writing minus *n* to TVWC then writes the same d
 ([TVTTY 70] line 538). TVWC reads as 0 when the block is done **[E]**. Open SIMH's emulation of the
 Logo TVs does nothing when 0 is written ([SIMH-TV]).
 
+After each word, TVRADR moves on by the increment. SITS computes its own addresses with a wraparound
+at 77660 and clears text lines that cross this point in one block, with bit 1000 of TVINCR set
+**[E]** ([TVTTY 70] lines 272 and 425). So this bit must make TVRADR wrap at the same place **[I]**.
+
 ### Open questions about the hardware
 
 1. **Points with a 0 in the data, in color write mode [?].** `ctv11` leaves them unchanged. LLOGO
@@ -173,8 +177,10 @@ Logo TVs does nothing when 0 is written ([SIMH-TV]).
    be used there, but not what happens ([TVRTLE 542] line 852). `ctv11` applies them to each plane.
 3. **Reset [?].** TVRTLE sets the reset bit and later changes other bits of TVINCR by reading the
    register, changing the field and writing it back. So the bit must read as 0 after a reset, or
-   every change would reset the device again **[I]**. Which registers a reset clears is not known.
-   `ctv11` clears all except the picture memory and the color map.
+   every change would reset the device again **[I]**. FTV sets the reset bit together with color
+   write mode and then writes single planes ([FTV 35] line 80), so the reset seems to win over the
+   other bits **[I]**. Which registers a reset clears is not known. `ctv11` clears all except the
+   picture memory and the color map.
 4. **Direction of the shift [?].** The color programs leave the shift count at 0. Open SIMH rotates
    left, and `ctv11` does the same.
 5. **Reading the memory window in color write mode [?].** LLOGO switches this mode off before
