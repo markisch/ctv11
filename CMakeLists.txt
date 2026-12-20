@@ -1,0 +1,24 @@
+cmake_minimum_required(VERSION 3.16)
+project(ctv11 LANGUAGES C)
+
+set(CMAKE_C_STANDARD 99)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+if(MSVC)
+  add_compile_options(/W4)
+else()
+  add_compile_options(-Wall -Wextra -pedantic)
+endif()
+
+add_executable(ctv11 src/main.c)
+
+include(CTest)
+if(BUILD_TESTING)
+  add_test(NAME help COMMAND ctv11 -h)
+  set_tests_properties(help PROPERTIES PASS_REGULAR_EXPRESSION "usage: ctv11")
+endif()
