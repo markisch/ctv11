@@ -1,7 +1,7 @@
 # The hardware of the Color TV
 
 This describes the Color TV of the MIT Logo Group as far as its programs used it, and what `ctv11`
-makes of it. Nothing here has been tested with ITS yet.
+makes of it.
 
 ## How to read the statements about the hardware
 
@@ -118,8 +118,8 @@ The video switch connects planes to the color map. Its outputs 30 to 35 are the 
 map, lowest bit first **[E]** ([NLOGO 31] line 3157, [TVRTLE 542] line 584). TVRTLE, SPIRO and FTV
 all connect planes 0 to 3 to outputs 30 to 33. NLOGO, the Logo of the PDP-11/45, uses up to four
 planes, whichever SITS has free, and connects the remaining outputs to the blank source 17 **[E]**
-([NLOGO 31] lines 3138 to 3164). The other outputs lead to the black and white TVs
-**[I]**, which `ctv11` does not show.
+([NLOGO 31] lines 3138 to 3164). The other outputs lead to the black and white TVs **[I]**, which
+`ctv11` does not show.
 
 The scroll position tells where in the memory the picture starts. SITS lets it wrap at 7766, which
 is again 454 lines **[E]** ([TVTTY 70] line 260). So the first line of the memory follows the last
@@ -234,6 +234,13 @@ More about the uncertain ones:
   back as the lowest bit of the color, NLOGO as the highest ([NLOGO 31] line 4490). FTV writes gray
   values with the lowest bit in plane 0, which agrees with TVRTLE. So we take NLOGO's order for an
   error.
+
+## Test with ITS
+
+TVRTLE runs on ITS with `ctv11`, after compiling it with the color option. It draws lines, circles,
+shaded areas and windows as the Logo program tells it to. So this interpretation of the memory and
+the registers meets the needs of TVRTLE. This is no proof that the hardware worked in the same way,
+and rules that TVRTLE does not use are untested.
 
 ## References
 
