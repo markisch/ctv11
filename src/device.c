@@ -112,10 +112,10 @@ advance(Device *device)
 	device->tvradr = (uint16_t)address;
 }
 
-/* Write data at TVRADR.
+/* Write data at a byte address of the picture memory.
  * Assumption 5: the mask applies to the data after the shift. */
 static void
-write_data(Device *device, uint16_t data)
+write_memory(Device *device, uint16_t address, uint16_t data)
 {
 	uint16_t select = (uint16_t)~device->tvmsk;
 	uint16_t *word;
@@ -123,12 +123,19 @@ write_data(Device *device, uint16_t data)
 	if ((device->tvsel & TVRWMD) != TVNSH)
 		data = rotate_left(data, device->tvshr & TVSHCN);
 	if (device->tvincr & TVCLRW) {
-		write_color(device, device->tvradr / 2 % DEVICE_PLANE_WORDS, data & select);
+		write_color(device, address / 2 % DEVICE_PLANE_WORDS, data & select);
 	} else {
-		word = memory_word(device, device->tvradr);
+		word = memory_word(device, address);
 		if (word != NULL)
 			change_word(device, word, data, select);
 	}
+}
+
+/* Write data at TVRADR and move on. */
+static void
+write_data(Device *device, uint16_t data)
+{
+	write_memory(device, device->tvradr, data);
 	advance(device);
 }
 
@@ -170,10 +177,27 @@ write_color_map(Device *device)
 		color[DEVICE_BLUE] = intensity;
 }
 
+/* Find the address in the picture memory for an address of the bus.  The
+ * result is false if it is not in the memory window.
+ * Assumption 16: the window has no addresses while it is not active. */
+static bool
+window_address(const Device *device, uint32_t address, uint16_t *result)
+{
+	uint32_t start = (uint32_t)((device->tvshr & TVMAP) >> 8) * 2 * 4096;
+
+	if (!(device->tvshr & TVAMAP) || address % 2 != 0)
+		return false;
+	if (address < start || address >= start + 2 * DEVICE_PLANE_WORDS)
+		return false;
+	*result = (uint16_t)(address - start);
+	return true;
+}
+
 bool
 device_read(Device *device, uint32_t address, uint16_t *data)
 {
 	const uint16_t *word;
+	uint16_t memory_address;
 
 	switch (address) {
 	case LKBB:
@@ -222,13 +246,20 @@ device_read(Device *device, uint32_t address, uint16_t *data)
 		*data = device->tvcnsl[device->tvsel & TVRCNS];
 		return true;
 	default:
-		return false;
+		/* Assumption 18: color write mode makes no difference. */
+		if (!window_address(device, address, &memory_address))
+			return false;
+		word = memory_word(device, memory_address);
+		*data = word != NULL ? *word : 0;
+		return true;
 	}
 }
 
 bool
 device_write(Device *device, uint32_t address, uint16_t data)
 {
+	uint16_t memory_address;
+
 	switch (address) {
 	case LKBB:
 		return true;
@@ -278,7 +309,12 @@ device_write(Device *device, uint32_t address, uint16_t data)
 		device->tvcnsl[device->tvsel & TVRCNS] = data;
 		return true;
 	default:
-		return false;
+		/* Assumption 17: mode, shift and mask apply as for TVRWIN,
+		 * and TVRADR keeps its value. */
+		if (!window_address(device, address, &memory_address))
+			return false;
+		write_memory(device, memory_address, data);
+		return true;
 	}
 }
 

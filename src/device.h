@@ -84,9 +84,11 @@ enum {
 	TVMOV = 0300		/* move */
 };
 
-/* Field of TVSHR */
+/* Fields of TVSHR */
 enum {
-	TVSHCN = 017		/* shift count */
+	TVSHCN = 017,		/* shift count */
+	TVMAP = 017400,		/* start of the memory window in 4K words */
+	TVAMAP = 020000		/* activate the memory window */
 };
 
 /* Fields of TVCNSL */
@@ -119,7 +121,8 @@ typedef struct Device {
  * Assumption 2: the real device surely held random contents then. */
 void device_init(Device *device);
 
-/* Read or write the 16-bit word at an address of the bus.
+/* Read or write the 16-bit word at an address of the bus.  This is a register
+ * or, if TVSHR activates the memory window, a word of the selected plane.
  * The result is false if the device has no such address. */
 bool device_read(Device *device, uint32_t address, uint16_t *data);
 bool device_write(Device *device, uint32_t address, uint16_t data);

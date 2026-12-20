@@ -459,6 +459,94 @@ test_blank_inputs(void)
 	CHECK_EQUAL(device_slot(&device, 0, 0), 015);
 }
 
+enum {
+	WINDOW = 0660000,	/* where the programs put the memory window */
+	WINDOW_SETTING = 035400	/* what they write to TVSHR for it */
+};
+
+static void
+test_window(void)
+{
+	device_init(&device);
+	write_word(TVSHR, WINDOW_SETTING);
+	write_word(TVSEL, 2);
+	write_word(WINDOW + 2, 0123456);
+	write_word(WINDOW + 077776, 0065432);
+	CHECK_EQUAL(device.memory[2][1], 0123456);
+	CHECK_EQUAL(device.memory[2][DEVICE_PLANE_WORDS - 1], 0065432);
+	CHECK_EQUAL(read_word(WINDOW + 2), 0123456);
+	write_word(TVSEL, 1);
+	CHECK_EQUAL(read_word(WINDOW + 2), 0);
+}
+
+static void
+test_window_limits(void)
+{
+	uint16_t data;
+
+	device_init(&device);
+	write_word(TVSHR, WINDOW_SETTING);
+	CHECK_EQUAL(device_read(&device, WINDOW - 2, &data), false);
+	CHECK_EQUAL(device_read(&device, WINDOW + 1, &data), false);
+	CHECK_EQUAL(device_read(&device, WINDOW + 0100000, &data), false);
+
+	/* The window can be elsewhere. */
+	write_word(TVSHR, TVAMAP | 1 << 8);
+	CHECK_EQUAL(device_write(&device, 020000, 0123456), true);
+	CHECK_EQUAL(device.memory[0][0], 0123456);
+	CHECK_EQUAL(device_read(&device, WINDOW, &data), false);
+
+	/* Assumption 16.  Without TVAMAP there is no window. */
+	write_word(TVSHR, WINDOW_SETTING & ~TVAMAP);
+	CHECK_EQUAL(device_read(&device, WINDOW, &data), false);
+	CHECK_EQUAL(device_write(&device, WINDOW, 0), false);
+}
+
+/* Assumption 17.  Writes through the window use mode, shift and mask, and
+ * leave TVRADR alone. */
+static void
+test_window_combines(void)
+{
+	device_init(&device);
+	device.memory[0][0] = 0000001;
+	write_word(TVSHR, WINDOW_SETTING | 4);
+	write_word(TVSEL, TVXOR);
+	write_word(TVMSK, 0177400);
+	write_word(TVINCR, 1);
+	write_word(TVRADR, 0100);
+	write_word(WINDOW, 0000021);
+	CHECK_EQUAL(device.memory[0][0], 0000021);
+	CHECK_EQUAL(read_word(TVRADR), 0100);
+}
+
+/* Assumption 18.  In color write mode, reading gives the plane whose number is
+ * in TVSEL. */
+static void
+test_window_read_in_color(void)
+{
+	start_color_writes();
+	write_word(TVSHR, WINDOW_SETTING);
+	device.memory[2][0] = 0123456;
+	write_word(TVSEL, 2);
+	CHECK_EQUAL(read_word(WINDOW), 0123456);
+}
+
+/* LLOGO clears the screen in this way. */
+static void
+test_clear_through_window(void)
+{
+	uint32_t offset;
+
+	start_color_writes();
+	write_word(TVSHR, WINDOW_SETTING);
+	write_word(TVSEL, TVMOV | 5);
+	for (offset = 0; offset < 0100000; offset += 2)
+		write_word(WINDOW + offset, 0177777);
+	CHECK_EQUAL(device_slot(&device, 0, 0), 5);
+	CHECK_EQUAL(device_slot(&device, DEVICE_WIDTH - 1, DEVICE_HEIGHT - 1), 5);
+	CHECK_EQUAL(count_words(0), DEVICE_PLANE_WORDS);
+}
+
 int
 main(void)
 {
@@ -486,5 +574,10 @@ main(void)
 	test_scroll();
 	test_video_switch();
 	test_blank_inputs();
+	test_window();
+	test_window_limits();
+	test_window_combines();
+	test_window_read_in_color();
+	test_clear_through_window();
 	return check_result();
 }

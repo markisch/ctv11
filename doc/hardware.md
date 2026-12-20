@@ -208,6 +208,9 @@ depend on the rule.
 | 13 | reading TVRWIN leaves TVRADR alone | NLOGO reads several planes in a row | yes |
 | 14 | color number *n* in TVCNSL stands for bit *n* - 1 of the color | TVRTLE, against NLOGO, see below | yes |
 | 15 | a blank input of the color map counts as 0 | the programs use slots 0 to 15 with four planes | yes |
+| 16 | without bit 20000 of TVSHR, the memory window does not answer | the comment on this bit in SITS | no |
+| 17 | writes through the memory window use mode, shift and mask like TVRWIN, and leave TVRADR alone | SITS clears the mask before it gives the window to a program | yes |
+| 18 | reading the memory window in color write mode gives the plane with the number in TVSEL | none. LLOGO switches the mode off before reading | no |
 
 More about the uncertain ones:
 
@@ -230,9 +233,6 @@ More about the uncertain ones:
   back as the lowest bit of the color, NLOGO as the highest ([NLOGO 31] line 4490). FTV writes gray
   values with the lowest bit in plane 0, which agrees with TVRTLE. So we take NLOGO's order for an
   error.
-
-What happens when the memory window is read in color write mode is open too. LLOGO switches this
-mode off before reading.
 
 ## References
 
