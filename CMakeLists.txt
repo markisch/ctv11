@@ -24,7 +24,11 @@ if(WIN32)
   target_link_libraries(net PUBLIC ws2_32)
 endif()
 
+add_library(ten11 STATIC src/ten11.c)
+target_link_libraries(ten11 PUBLIC device net)
+
 add_executable(ctv11 src/main.c)
+target_link_libraries(ctv11 PRIVATE ten11)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -39,4 +43,9 @@ if(BUILD_TESTING)
   target_link_libraries(test_net PRIVATE net)
   add_test(NAME net COMMAND test_net)
   set_tests_properties(net PROPERTIES TIMEOUT 30)
+
+  add_executable(test_ten11 tests/test_ten11.c)
+  target_link_libraries(test_ten11 PRIVATE ten11)
+  add_test(NAME ten11 COMMAND test_ten11)
+  set_tests_properties(ten11 PROPERTIES TIMEOUT 30)
 endif()
