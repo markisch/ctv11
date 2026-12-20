@@ -15,8 +15,12 @@ enum {
 /* Store the red, green and blue of each point as bytes, line by line. */
 void picture_rgb(const Device *device, uint8_t rgb[PICTURE_RGB_BYTES]);
 
-/* Store the contents of a PPM file with the picture.  Many programs can show
- * this format.  The result is the size of the file. */
+/* Store the contents of a PPM file with the picture.  Scripts can read this
+ * format without a library.  The result is the size of the file. */
 size_t picture_ppm(const Device *device, uint8_t ppm[PICTURE_PPM_MAX]);
+
+/* Write the picture to a PNG file.  On failure, print the reason and return
+ * false. */
+bool picture_save_png(const Device *device, const char *name);
 
 #endif

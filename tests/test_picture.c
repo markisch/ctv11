@@ -3,6 +3,7 @@
 #include "check.h"
 #include "picture.h"
 
+#include <png.h>
 #include <string.h>
 
 static Device device;
@@ -24,6 +25,29 @@ check_point(const uint8_t *rgb, int x, int y, int red, int green, int blue)
 	CHECK_EQUAL(point[0], (unsigned)red);
 	CHECK_EQUAL(point[1], (unsigned)green);
 	CHECK_EQUAL(point[2], (unsigned)blue);
+}
+
+/* Save the picture and read it back. */
+static void
+test_png(const uint8_t *expected)
+{
+	static const char name[] = "test_picture.png";
+	static uint8_t rgb[PICTURE_RGB_BYTES];
+	png_image image;
+
+	CHECK_EQUAL(picture_save_png(&device, name), true);
+	memset(&image, 0, sizeof image);
+	image.version = PNG_IMAGE_VERSION;
+	CHECK_EQUAL(png_image_begin_read_from_file(&image, name) != 0, true);
+	CHECK_EQUAL(image.width, DEVICE_WIDTH);
+	CHECK_EQUAL(image.height, DEVICE_HEIGHT);
+	image.format = PNG_FORMAT_RGB;
+	if (PNG_IMAGE_SIZE(image) == sizeof rgb)
+		png_image_finish_read(&image, NULL, rgb, 0, NULL);
+	CHECK_EQUAL(memcmp(rgb, expected, sizeof rgb), 0);
+	remove(name);
+
+	CHECK_EQUAL(picture_save_png(&device, "no-such-directory/picture.png"), false);
 }
 
 int
@@ -48,5 +72,6 @@ main(void)
 	check_point(rgb, 1, 0, 0, 128, 255);
 	check_point(rgb, 0, 1, 0, 128, 255);
 	check_point(rgb, DEVICE_WIDTH - 1, DEVICE_HEIGHT - 1, 255, 0, 0);
+	test_png(rgb);
 	return check_result();
 }

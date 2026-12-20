@@ -2,7 +2,9 @@
 
 #include "picture.h"
 
+#include <png.h>
 #include <stdio.h>
+#include <string.h>
 
 /* Assumption 19: the brightness grows linearly with the intensity. */
 static uint8_t
@@ -35,4 +37,22 @@ picture_ppm(const Device *device, uint8_t ppm[PICTURE_PPM_MAX])
 
 	picture_rgb(device, ppm + header);
 	return header + PICTURE_RGB_BYTES;
+}
+
+bool
+picture_save_png(const Device *device, const char *name)
+{
+	static uint8_t rgb[PICTURE_RGB_BYTES];
+	png_image image;
+
+	picture_rgb(device, rgb);
+	memset(&image, 0, sizeof image);
+	image.version = PNG_IMAGE_VERSION;
+	image.width = DEVICE_WIDTH;
+	image.height = DEVICE_HEIGHT;
+	image.format = PNG_FORMAT_RGB;
+	if (png_image_write_to_file(&image, name, 0, rgb, 0, NULL))
+		return true;
+	fprintf(stderr, "ctv11: can't save %s: %s\n", name, image.message);
+	return false;
 }

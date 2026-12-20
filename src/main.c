@@ -4,6 +4,7 @@
 #include "net.h"
 #include "picture.h"
 #include "ten11.h"
+#include "window.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,14 +13,22 @@
 
 /* Times in milliseconds */
 enum {
-	CONNECT_TIMEOUT = 500,	/* for one try to connect */
-	WAIT_TIME = 100		/* for messages */
+	/* For one try to connect.  The window stands still in this time.  A PDP-10
+	 * that takes longer to answer would be too slow anyway. */
+	CONNECT_TIMEOUT = 100,
+	WAIT_TIME = 10		/* for messages */
+};
+
+enum {
+	SCALE_MAX = 4,
+	PORT_MAX = 65535
 };
 
 typedef struct Options {
 	const char *host;	/* computer that runs the PDP-10 */
 	int port;		/* port of the PDP-11 with the Color TV */
 	int picture_port;	/* port to send the picture from, or 0 */
+	int scale;		/* size of the window, or 0 for no window */
 } Options;
 
 typedef struct Program {
@@ -31,19 +40,23 @@ typedef struct Program {
 	Socket listener;	/* for the picture */
 } Program;
 
-static const Options default_options = { "127.0.0.1", 10014, 0 };
+static const Options default_options = { "127.0.0.1", 10014, 0, 1 };
 
 static void
 usage(FILE *out)
 {
-	fprintf(out, "usage: ctv11 [-h] [-i port] [-p port] [host]\n");
-	fprintf(out, "  -h       show this help\n");
-	fprintf(out, "  -i port  send the picture in PPM format to programs that connect\n"
-	             "           to this port from the same computer\n");
-	fprintf(out, "  -p port  port of unibus 4 of the PDP-10, default %d\n",
+	fprintf(out, "usage: ctv11 [-h] [-i port] [-n] [-p port] [-s scale] [host]\n");
+	fprintf(out, "  -h        show this help\n");
+	fprintf(out, "  -i port   send the picture in PPM format to programs that connect\n"
+	             "            to this port from the same computer\n");
+	fprintf(out, "  -n        open no window\n");
+	fprintf(out, "  -p port   port of unibus 4 of the PDP-10, default %d\n",
 	        default_options.port);
-	fprintf(out, "  host     computer that runs the PDP-10, default %s\n",
+	fprintf(out, "  -s scale  size of the window, 1 to %d, default %d\n",
+	        SCALE_MAX, default_options.scale);
+	fprintf(out, "  host      computer that runs the PDP-10, default %s\n",
 	        default_options.host);
+	fprintf(out, "In the window, S saves the picture and F11 switches to full screen.\n");
 }
 
 static void
@@ -54,14 +67,14 @@ bad_usage(void)
 }
 
 static int
-parse_port(const char *text)
+parse_number(const char *text, int max)
 {
 	char *end;
-	long port = strtol(text, &end, 10);
+	long number = strtol(text, &end, 10);
 
-	if (end == text || *end != '\0' || port < 1 || port > 65535)
+	if (end == text || *end != '\0' || number < 1 || number > max)
 		bad_usage();
-	return (int)port;
+	return (int)number;
 }
 
 static Options
@@ -75,9 +88,13 @@ parse_options(int argc, char *argv[])
 			usage(stdout);
 			exit(EXIT_SUCCESS);
 		} else if (strcmp(argv[i], "-i") == 0 && i + 1 < argc) {
-			options.picture_port = parse_port(argv[++i]);
+			options.picture_port = parse_number(argv[++i], PORT_MAX);
+		} else if (strcmp(argv[i], "-n") == 0) {
+			options.scale = 0;
 		} else if (strcmp(argv[i], "-p") == 0 && i + 1 < argc) {
-			options.port = parse_port(argv[++i]);
+			options.port = parse_number(argv[++i], PORT_MAX);
+		} else if (strcmp(argv[i], "-s") == 0 && i + 1 < argc) {
+			options.scale = parse_number(argv[++i], SCALE_MAX);
 		} else {
 			bad_usage();
 		}
@@ -103,6 +120,12 @@ report_waiting(const Options *options)
 	fflush(stdout);
 }
 
+static bool
+has_window(const Program *program)
+{
+	return program->options.scale != 0;
+}
+
 /* Try to connect to the PDP-10, at most once a second. */
 static void
 connect_to_pdp10(Program *program)
@@ -118,6 +141,8 @@ connect_to_pdp10(Program *program)
 		return;
 	ten11_init(&program->ten11);
 	report("connected");
+	if (has_window(program))
+		window_set_connected(true);
 }
 
 /* Receive from the PDP-10.  The device keeps its picture when the connection
@@ -137,6 +162,8 @@ handle_pdp10(Program *program)
 	else
 		report("connection lost");
 	report_waiting(&program->options);
+	if (has_window(program))
+		window_set_connected(false);
 }
 
 /* Send the picture to whoever asks for it by connecting. */
@@ -152,6 +179,7 @@ send_picture(Program *program)
 	net_close(connection);
 }
 
+/* Serve the PDP-10 until the user closes the window. */
 static void
 run(Program *program)
 {
@@ -169,6 +197,8 @@ run(Program *program)
 			handle_pdp10(program);
 		if (ready[1])
 			send_picture(program);
+		if (has_window(program) && !window_update(&program->device, ready[0]))
+			return;
 	}
 }
 
@@ -195,6 +225,11 @@ main(int argc, char *argv[])
 			return EXIT_FAILURE;
 		}
 	}
+	if (has_window(&program) && !window_open(program.options.scale))
+		return EXIT_FAILURE;
 	run(&program);
+	if (has_window(&program))
+		window_close();
+	net_stop();
 	return EXIT_SUCCESS;
 }

@@ -15,11 +15,14 @@ else()
   add_compile_options(-Wall -Wextra -pedantic)
 endif()
 
+find_package(PNG 1.6 REQUIRED)
+find_package(SDL2 REQUIRED CONFIG)
+
 add_library(device STATIC src/device.c)
 target_include_directories(device PUBLIC src)
 
 add_library(picture STATIC src/picture.c)
-target_link_libraries(picture PUBLIC device)
+target_link_libraries(picture PUBLIC device PRIVATE PNG::PNG)
 
 add_library(net STATIC src/net.c)
 target_include_directories(net PUBLIC src)
@@ -30,8 +33,11 @@ endif()
 add_library(ten11 STATIC src/ten11.c)
 target_link_libraries(ten11 PUBLIC device net)
 
+add_library(window STATIC src/window.c)
+target_link_libraries(window PUBLIC picture PRIVATE SDL2::SDL2)
+
 add_executable(ctv11 src/main.c)
-target_link_libraries(ctv11 PRIVATE picture ten11)
+target_link_libraries(ctv11 PRIVATE picture ten11 window)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -43,7 +49,7 @@ if(BUILD_TESTING)
   add_test(NAME device COMMAND test_device)
 
   add_executable(test_picture tests/test_picture.c)
-  target_link_libraries(test_picture PRIVATE picture)
+  target_link_libraries(test_picture PRIVATE picture PNG::PNG)
   add_test(NAME picture COMMAND test_picture)
 
   add_executable(test_net tests/test_net.c)
