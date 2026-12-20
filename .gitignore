@@ -1,0 +1,8 @@
+# Build directories
+/build*/
+
+# Editor files
+*~
+*.swp
+.vscode/
+.vs/
