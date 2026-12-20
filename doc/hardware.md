@@ -37,12 +37,13 @@ registers directly. This is why `ctv11` has no PDP-11 processor.
 ### Path from the PDP-10
 
 The programs ask ITS for the memory with the system call `T11MP` and the argument `602330,,1777`
-**[E]** ([TVRTLE 542] line 661, [SPIRO 154] line 1068). With the field layout of Open SIMH's 10-11
-interface this is unibus 4, starting at address 660000, readable and writable **[I]** ([TEN11]).
+**[E]** ([TVRTLE 542] line 661, [SPIRO 154] line 1068). In the page map of the 10-11 interface, this
+means PDP-11 number 4, starting at address 660000, readable and writable **[E]** ([10-11 INFO] lines
+10 to 16). Open SIMH's 10-11 interface uses the same layout ([TEN11]).
 
 One PDP-10 word holds two 16-bit PDP-11 words, and its lowest 4 bits are spare. The word at the
 lower address is in the upper half. On writing, bit 10 blocks the upper half and bit 4 the lower
-half **[E]** ([TVRTLE 542] line 623, [TEN11]).
+half **[E]** ([10-11 INFO] lines 40 to 43, [TVRTLE 542] line 623, [TEN11]).
 
 ### Address map
 
@@ -261,6 +262,7 @@ versions, so line numbers stay valid.
   at line 3087.
 - [TVS 2] `RJL; TVS 2`, a design note on the TV system, on a tape of December 1974.
 - [CLRMAP WLS] `CLRMAP WLS`, the signal list of the color map board, from the archive `RJL; ARC 2`.
+- [10-11 INFO] `MINI; 10-11 INFO`, a description of the 10-11 interface.
 - [TEN11] Open SIMH's 10-11 interface, by Lars Brinkhoff.
 - [SIMH-TV] Open SIMH's emulation of the Logo TVs for its PDP-11, in black and white, by Lars
   Brinkhoff. A modern reading of the same sources, not evidence about the hardware.
@@ -275,6 +277,7 @@ versions, so line numbers stay valid.
 [NLOGO 31]: https://github.com/larsbrinkhoff/mit-logo-and-sits-raw-files/blob/46f84b2368a14b6ac59b14bbb751028ba4468808/files/ai_ka_arch_7of9_2832_36_10_jun_1981/nlogo/displa.31
 [TVS 2]: https://github.com/larsbrinkhoff/mit-logo-and-sits-raw-files/blob/46f84b2368a14b6ac59b14bbb751028ba4468808/files/19741205_2of3_AI_KA_Arch_1113-1116_1117p/rjl/tvs.2
 [CLRMAP WLS]: https://github.com/larsbrinkhoff/mit-logo-and-sits-raw-files/blob/46f84b2368a14b6ac59b14bbb751028ba4468808/files/3100055/rjl/arc.2-files/clrmap.wls
+[10-11 INFO]: https://github.com/PDP-10/its-vault/blob/84a5e5b36c3e91ed8861615c2cd98e2a8819e544/files/mini/10-11.info
 [TEN11]: https://github.com/open-simh/simh/blob/87eb7d5e96f9ce0ee6ac183e20160e5c486b0712/PDP10/ka10_ten11.c
 [SIMH-TV]: https://github.com/open-simh/simh/blob/87eb7d5e96f9ce0ee6ac183e20160e5c486b0712/PDP11/pdp11_tv.c
 [TV11]: https://github.com/aap/pdp11/blob/5b5b734f9b574cc3257670595eee6be084f2c8aa/tv11.c
