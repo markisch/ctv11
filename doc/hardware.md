@@ -197,7 +197,7 @@ depend on the rule.
 | 1 | 454 lines are visible | SITS and AIM-361, against a comment in TVRTLE | yes |
 | 2 | all memory is 0 and the color map is not connected at power on | none, our choice | no |
 | 3 | a reset clears all registers and keeps the picture, the color map and the video switch | see below | yes |
-| 4 | planes above 3 read as 0, the highest address bit has no effect | SITS has four channels | no |
+| 4 | planes above 3 read as 0, the highest address bit has no effect | SITS has four channels, SPIRO needs the second part, see below | yes |
 | 5 | the shift rotates left, before the mask applies | Open SIMH's emulation | no |
 | 6 | points that are 0 in the data keep their color | see below | yes |
 | 7 | a plane with color number 0 takes no part in color writes | the programs number the planes from 1 | no |
@@ -222,6 +222,9 @@ More about the uncertain ones:
   and then writes single planes ([FTV 35] line 80), so the reset seems to win over the other bits.
   Which registers a reset clears is not known. TVRTLE and SPIRO set all registers that they need
   after it.
+- **Rule 4.** SPIRO clears the screen with a block of 16K words. It does not set TVRADR first, so the
+  block starts at the last point drawn ([SPIRO 154] line 1102). This can only clear the whole screen
+  if the address continues at the start of the memory after 16K words.
 - **Rule 6.** LLOGO shades with patterns, and within one shaded line it passes the pattern once as
   data and once as mask, which gives the same picture only under this rule ([TVRTLE 542] lines 1989
   and 4890). Against it, TVRTLE and NLOGO mostly write ones and leave the selection to the mask. If
@@ -244,6 +247,8 @@ the registers meets the needs of TVRTLE. This is no proof that the hardware work
 and rules that TVRTLE does not use are untested.
 
 FTV shows a picture with 16 gray steps in the right order of brightness, which supports rule 11.
+
+SPIRO draws its figures in the colors asked for. It also clears the whole screen, which needs rule 4.
 
 ## References
 
