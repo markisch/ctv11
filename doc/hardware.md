@@ -243,6 +243,8 @@ shaded areas and windows as the Logo program tells it to. So this interpretation
 the registers meets the needs of TVRTLE. This is no proof that the hardware worked in the same way,
 and rules that TVRTLE does not use are untested.
 
+FTV shows a picture with 16 gray steps in the right order of brightness, which supports rule 11.
+
 ## References
 
 Files from ITS are given with their directory, name and version number. Links point to fixed
