@@ -1,14 +1,20 @@
 # ctv11
 
-`ctv11` emulates the Color TV of the MIT Logo Group, a raster display of the 1970s with 576 by 454
-points in 16 colors. Ron Lebel built it for the group's PDP-11/45, and programs on the PDP-10 of the
-AI lab could draw on it. With `ctv11`, they can do so again. It connects to the PDP-10 emulator of
-[Open SIMH](https://github.com/open-simh/simh), which runs the operating system ITS, and shows the
-pictures in a window.
+`ctv11` emulates the Color TV of the MIT Logo Group, built by Ron Lebel in the 1970s. Also known
+as the [Logo TV](https://gunkies.org/wiki/Bit-mapped_display), it was a raster display with 576 
+by 454 pixels in 16 colors. It was attached to a PDP-11/45, and programs on the AI Lab's PDP-10
+could draw on it. With `ctv11`, they can do so again: it connects to the PDP-10 emulator of
+[Open SIMH](https://github.com/open-simh/simh), which runs the ITS operating system, and 
+displays its graphical output in a window.
 
 ![A red star, and a circle with cyan stripes and the turtle in it](doc/images/star-and-circle.png)
 
 This picture was drawn by LLOGO on ITS, a Logo of the 1970s written in Lisp with a color turtle.
+
+![A photo of a turtle on a rock, in shades of gray](doc/images/turtle-photo.png)
+
+This photo of another turtle is shown by FTV, Ron Lebel's own program for the Color TV, in 16 shades
+of gray. The photo was converted to FTV's format for this purpose.
 
 ## Building
 
@@ -140,6 +146,8 @@ or have another program that used this TV, please get in touch.
   its emulation of the black and white TVs of the Logo Group.
 - Angelo Papenhoff's [tv11](https://github.com/aap/pdp11), an emulator of the AI lab's Knight TV,
   was the model for the connection to the PDP-10.
+- The turtle photo was taken by Fred Ward in July 1972. It is in the public domain and comes from the
+  [US National Archives](https://commons.wikimedia.org/wiki/File:SOFT_SHELL_TURTLE_-_NARA_-_544487.jpg).
 
 [doc/ai-disclaimer.md](doc/ai-disclaimer.md) tells how AI was used for this program.
 
