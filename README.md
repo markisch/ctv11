@@ -18,11 +18,9 @@ These four figures were drawn by SPIRO, a program by Ken Harrenstien that works 
 toy. Each figure has up to 12 colors. [doc/spiro](doc/spiro/README.md) has the commands for them.
 
 ![A photo of a turtle on a rock, in shades of gray](doc/images/turtle-photo.png)
-![The same photo in color](doc/images/turtle-photo-color.png)
 
-These photos of another turtle are shown by FTV, Ron Lebel's own program for the Color TV. FTV itself
-only knows 16 shades of gray. For the second photo, SPIRO then loaded 16 other colors into the color
-map. [doc/ftv](doc/ftv/README.md) tells how to convert and show other pictures.
+This photo of another turtle is shown by FTV, Ron Lebel's own program for the Color TV, in 16 shades
+of gray. [doc/ftv](doc/ftv/README.md) tells how to convert and show other pictures.
 
 ## Building
 
