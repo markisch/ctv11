@@ -7,9 +7,10 @@ could draw on it. With `ctv11`, they can do so again: it connects to the PDP-10 
 [Open SIMH](https://github.com/open-simh/simh), which runs the ITS operating system, and 
 displays its graphical output in a window.
 
-![A red star, and a circle with cyan stripes and the turtle in it](doc/images/star-and-circle.png)
+![A garden at night with a tree, three flowers and a golden moon](doc/images/garden.png)
 
-This picture was drawn by LLOGO on ITS, a Logo of the 1970s written in Lisp with a color turtle.
+This picture was drawn by LLOGO on ITS, a Logo of the 1970s written in Lisp with a color turtle. The
+program is in [doc/garden.logo](doc/garden.logo).
 
 ![Four figures of nested curves in many colors](doc/images/spiro.png)
 
@@ -17,9 +18,11 @@ These four figures were drawn by SPIRO, a program by Ken Harrenstien that works 
 toy. Each figure has up to 12 colors. [doc/spiro](doc/spiro/README.md) has the commands for them.
 
 ![A photo of a turtle on a rock, in shades of gray](doc/images/turtle-photo.png)
+![The same photo in color](doc/images/turtle-photo-color.png)
 
-This photo of another turtle is shown by FTV, Ron Lebel's own program for the Color TV, in 16 shades
-of gray. The photo was converted to FTV's format for this purpose.
+These photos of another turtle are shown by FTV, Ron Lebel's own program for the Color TV. FTV itself
+only knows 16 shades of gray. For the second photo, SPIRO then loaded 16 other colors into the color
+map. The photo was converted to FTV's format for this purpose.
 
 ## Building
 
@@ -87,8 +90,8 @@ LISP
 (LOGO)
 ```
 
-LLOGO complains about symbol space while loading. You can ignore this. These commands draw the
-picture above.
+LLOGO complains about symbol space while loading. You can ignore this. These commands draw a
+star and a striped circle.
 
 ```
 STARTDISPLAY
@@ -101,6 +104,11 @@ PENDOWN
 CIRCLE 100
 SHADE "HORIZLINES"
 ```
+
+![A red star, and a circle with cyan stripes and the turtle in it](doc/images/star-and-circle.png)
+
+For the garden at the top of this page, type in the procedures of [doc/garden.logo](doc/garden.logo)
+and then `GARDEN`. The tree and the flowers take a while to grow.
 
 ## Options and keys
 
