@@ -50,15 +50,14 @@ tried this way in [an issue of the ITS project](https://github.com/PDP-10/its/is
 
 The numbers on the screen still use `OUN10`, so decimal numbers have a point there.
 
-This was tested on ITS with `ctv11`. The four figures below are the same, point by point, as with
-[uuos.mid](uuos.mid), a small replacement for the lost library that was written for `ctv11`. It works
-with SPIRO 154 without changes, as `.MAIL.; UUOS 1`. Scripts written with `O` and read with `I`
-drew the same pictures again, without ringing the bell.
+This was tested on ITS with `ctv11`. The four figures below are the same, point by point, as those of
+the unchanged SPIRO 154 with a small replacement for the lost library. Scripts written with `O` and
+read with `I` drew the same pictures again, without ringing the bell.
 
 If the answer to "Color hacking?" is `NO`, SPIRO draws on the console TV, the black and white
 terminal of the AI Lab. This version was tested with `tv11` from
-[aap/pdp11](https://github.com/aap/pdp11). It draws the same figure with both libraries, and its
-scripts work too.
+[aap/pdp11](https://github.com/aap/pdp11). It draws the same figure as the unchanged SPIRO
+with the replacement, and its scripts work too.
 
 ## Commands
 
