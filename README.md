@@ -1,4 +1,4 @@
-# ctv11
+# ctv11 -- a Logo TV emulator
 
 `ctv11` emulates the Color TV of the MIT Logo Group, built by Ron Lebel in the 1970s. Also known
 as the [Logo TV](https://gunkies.org/wiki/Bit-mapped_display), it was a raster display with 576 
