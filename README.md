@@ -22,7 +22,7 @@ toy. Each figure has up to 12 colors. [doc/spiro](doc/spiro/README.md) has the c
 
 These photos of another turtle are shown by FTV, Ron Lebel's own program for the Color TV. FTV itself
 only knows 16 shades of gray. For the second photo, SPIRO then loaded 16 other colors into the color
-map. The photo was converted to FTV's format for this purpose.
+map. [doc/ftv](doc/ftv/README.md) tells how to convert and show other pictures.
 
 ## Building
 
