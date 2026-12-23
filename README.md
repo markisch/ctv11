@@ -14,7 +14,7 @@ This picture was drawn by LLOGO on ITS, a Logo of the 1970s written in Lisp with
 ![Four figures of nested curves in many colors](doc/images/spiro.png)
 
 These four figures were drawn by SPIRO, a program by Ken Harrenstien that works like the Spirograph
-toy. Each figure has up to 12 colors.
+toy. Each figure has up to 12 colors. [doc/spiro](doc/spiro/README.md) has the commands for them.
 
 ![A photo of a turtle on a rock, in shades of gray](doc/images/turtle-photo.png)
 
