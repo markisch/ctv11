@@ -7,7 +7,7 @@ could draw on it. With `ctv11`, they can do so again: it connects to the PDP-10 
 [Open SIMH](https://github.com/open-simh/simh), which runs the ITS operating system, and 
 displays its graphical output in a window.
 
-![A garden at night with a tree, three flowers and a golden moon](doc/images/garden.png)
+![A garden with a tree and three flowers under a blue sky with the sun](doc/images/garden.png)
 
 This picture was drawn by LLOGO on ITS, a Logo of the 1970s written in Lisp with a color turtle. The
 program is in [doc/garden.logo](doc/garden.logo).
