@@ -7,16 +7,16 @@ one. These figures are made of up to 12 curves each.
 
 ## Getting it to run
 
-SPIRO is not on the disks of ITS. Two files have to be brought there, for example on a tape written
-with [itstar](https://github.com/PDP-10/itstar).
+SPIRO is not on the disks of ITS, and it needs a small change before it can be assembled. Get
+[SPIRO 154](https://github.com/PDP-10/its-vault/blob/84a5e5b36c3e91ed8861615c2cd98e2a8819e544/files/klh/spiro.154)
+from its-vault and apply [nuuos.patch](nuuos.patch).
 
-| File on ITS | Source |
-|---|---|
-| `KLH; SPIRO 154` | [its-vault](https://github.com/PDP-10/its-vault/blob/84a5e5b36c3e91ed8861615c2cd98e2a8819e544/files/klh/spiro.154) |
-| `.MAIL.; UUOS 1` | [uuos.mid](uuos.mid) |
+```
+patch -o spiro.155 spiro.154 nuuos.patch
+```
 
-The original library `.MAIL.; UUOS` is lost. `uuos.mid` was written for `ctv11` and replaces the
-parts that SPIRO uses. SPIRO itself needs no changes.
+Bring the new file to ITS as `KLH; SPIRO 155`, for example on a tape written with
+[itstar](https://github.com/PDP-10/itstar). The library it uses is part of ITS.
 
 With `ctv11` running, type these lines on an ordinary terminal. `$` stands for the escape key, and
 there is no return after `$g`.
@@ -33,6 +33,33 @@ go$g
 MIDAS asks "Color hacking?", and `YES` selects the Color TV. `logotv` turns off a check, because
 SPIRO only accepts two terminals that once stood near the TV.
 
+## Changes to SPIRO
+
+SPIRO 154 inserts the library `.MAIL.; UUOS`, which is lost. Harrenstien's later library
+`KLH; NUUOS 205` still has the old operations if the switch `$$OUUO` is set. It inserts
+`KLH; MACROS 84` and `KLH; OUT 252`, and none of these files has to be changed. Lars Brinkhoff first
+tried this way in [an issue of the ITS project](https://github.com/PDP-10/its/issues/1417).
+
+| Lines in SPIRO 154 | Change | Reason |
+|---|---|---|
+| 94 | Set `$$OUUO` and insert `KLH; NUUOS` | The old library is lost |
+| 110, 1406 | `OUTOPN` gets the type `$UCXCT` instead of `1` | NUUOS expects the type of a channel in other bits of the word. It takes the `1` for type 0, which is output to an area in memory |
+| 1411, 1424 | `OUT10` instead of `OUN10` in the script of the `O` command | `OUN10` prints a decimal point in NUUOS. When SPIRO reads the script again, it rings the bell for each point and ignores it |
+| 1142 to 1148 | `401000,,0` instead of `SETZ` as the mark for a pen without a color | NUUOS prints `SETZ`, the lowest negative number, as `-,00000000000`, and SPIRO rings the bell for the comma. SPIRO only checks that the mark is negative. The new one has zeros in the bits for the color, so the pen still becomes black when the script is read |
+| 263 | Skip the character `^C` in a script | ITS fills the last word of a file with up to four of them, and SPIRO rang the bell for each. This has nothing to do with the library |
+
+The numbers on the screen still use `OUN10`, so decimal numbers have a point there.
+
+This was tested on ITS with `ctv11`. The four figures below are the same, point by point, as with
+[uuos.mid](uuos.mid), a small replacement for the lost library that was written for `ctv11`. It works
+with SPIRO 154 without changes, as `.MAIL.; UUOS 1`. Scripts written with `O` and read with `I`
+drew the same pictures again, without ringing the bell.
+
+If the answer to "Color hacking?" is `NO`, SPIRO draws on the console TV, the black and white
+terminal of the AI Lab. This version was tested with `tv11` from
+[aap/pdp11](https://github.com/aap/pdp11). It draws the same figure with both libraries, and its
+scripts work too.
+
 ## Commands
 
 | Command | Meaning |
@@ -46,6 +73,8 @@ SPIRO only accepts two terminals that once stood near the TV.
 | `3` | Distance of the pen from the center of the rolling circle, 0 for its rim |
 | `S` | Radius of the whole figure, up to 225 |
 | return | Draw |
+| `O` | Write all commands since the last `Z` to the file `SPROUT >` |
+| `I` | Read commands from the file `SPRIN >` |
 | `?` | Help |
 
 Type a space after each number, also after the last one in a line. The return key then draws the
