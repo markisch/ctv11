@@ -11,6 +11,11 @@ displays its graphical output in a window.
 
 This picture was drawn by LLOGO on ITS, a Logo of the 1970s written in Lisp with a color turtle.
 
+![Four figures of nested curves in many colors](doc/images/spiro.png)
+
+These four figures were drawn by SPIRO, a program by Ken Harrenstien that works like the Spirograph
+toy. Each figure has up to 12 colors.
+
 ![A photo of a turtle on a rock, in shades of gray](doc/images/turtle-photo.png)
 
 This photo of another turtle is shown by FTV, Ron Lebel's own program for the Color TV, in 16 shades
@@ -142,6 +147,7 @@ or have another program that used this TV, please get in touch.
 
 - Ron Lebel built the Color TV.
 - Henry Lieberman wrote the color turtle of LLOGO.
+- Ken Harrenstien wrote SPIRO.
 - Lars Brinkhoff found and published many of the sources, wrote the 10-11 interface in Open SIMH and
   its emulation of the black and white TVs of the Logo Group.
 - Angelo Papenhoff's [tv11](https://github.com/aap/pdp11), an emulator of the AI lab's Knight TV,
