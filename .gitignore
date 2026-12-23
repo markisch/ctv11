@@ -3,6 +3,10 @@
 
 # Editor files
 *~
+*.bak
 *.swp
 .vscode/
 .vs/
+
+# Untracked files
+/untracked
