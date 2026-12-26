@@ -51,7 +51,7 @@ You need Open SIMH's `pdp10-ka` and a disk image of ITS. The project
 The Color TV belongs to the PDP-11 with the number 4. Add these lines to the start file of
 `pdp10-ka`, before the line that boots. The first one may be there already.
 
-```
+```text
 set ten11 enabled
 at -u ten11 line=4,10014
 ```
@@ -65,7 +65,7 @@ LLOGO is on the disks, but with the turtle for black and white TVs. The color tu
 same source file and has to be compiled once. Log in to ITS on an ordinary terminal, not on a TV,
 and type these lines. `^G` and `^Z` are control characters, and the others end with the return key.
 
-```
+```lisp
 :cwd llogo
 :complr
 ^G
@@ -81,7 +81,7 @@ llogo;ctvrtl fasl_llogo;tvrtle 542
 Wait for the next `_` before `^Z`. The compiler is done then. Now start LLOGO, answer `NO` to its
 questions, and load the color turtle.
 
-```
+```lisp
 :llogo
 LISP
 (FASLOAD CTVRTL FASL DSK LLOGO)
@@ -91,7 +91,7 @@ LISP
 LLOGO complains about symbol space while loading. You can ignore this. These commands draw a
 star and a striped circle.
 
-```
+```logo
 STARTDISPLAY
 PENCOLOR "RED"
 REPEAT 5 FD 300 RT 144
@@ -136,12 +136,9 @@ The Color TV had no keyboard of its own for these programs. Type your commands o
 - **The title says "waiting for the PDP-10".** Check that `pdp10-ka` runs, that its start file has
   the two lines above, and that the port is the same on both sides.
 - **The window stays black.** This is normal until a program draws. In LLOGO, type `STARTDISPLAY`.
-- **LLOGO draws nowhere.** You may have the turtle for another display. Answer `NO` to its questions
-  and load the color turtle as shown above.
-- **`ctv11` can't use the port for the picture.** Another program has it. Choose another number for
-  `-i`.
-- **The program doesn't start on Windows.** It needs the libraries of MSYS2. Start it from the
-  CLANG64 shell.
+- **LLOGO draws nowhere.** You may have the turtle set upfor another display. Answer `NO` to the
+   corresponding questions at the start of LLOGO and load the color turtle as shown above.
+
 
 ## How accurate is it?
 
