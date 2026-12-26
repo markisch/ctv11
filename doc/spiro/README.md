@@ -48,7 +48,12 @@ SPIRO 154 inserts the library `.MAIL.; UUOS`, which is lost. Harrenstien's later
 |---|---|---|
 | 94 | Set `$$OUUO` and insert `KLH; NUUOS` | The old library is lost |
 | 110, 1406 | `OUTOPN` gets the type `$UCXCT` instead of `1` | NUUOS expects the type of a channel in other bits of the word. It takes the `1` for type 0, which is output to an area in memory |
-| 263 | Skip the characters `^C` and point in a script | ITS fills the last word of a file with up to four `^C`, and `OUN10` in NUUOS prints a point after decimal numbers. SPIRO rang the bell for each of them |
+| 263 | Skip points in a script | `OUN10` in NUUOS prints a point after decimal numbers, and SPIRO rang the bell for each of them |
+| 263 | End the script at `^C` | A copied script can have up to four `^C` after its last character, and SPIRO rang the bell for each of them |
+
+ITS fills the last word of a text file with `^C`. It also notes how many characters the file has, and
+SPIRO never sees the `^C` in a script it has written itself. `:copy` in DDT loses this note, and so SPIRO
+reads the `^C` too.
 
 Decimal numbers have a point on the screen and in the scripts. The original program probably printed
 it too. Harrenstien's [MSTAT 55](https://github.com/PDP-10/its-vault/blob/master/files/ksc/mstat.55)
