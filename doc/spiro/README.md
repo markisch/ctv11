@@ -7,16 +7,20 @@ one. These figures are made of up to 12 curves each.
 
 ## Getting it to run
 
-SPIRO is not on the disks of ITS. Two files have to be brought there, for example on a tape written
-with [itstar](https://github.com/PDP-10/itstar).
+SPIRO is not on the disks of ITS, and it needs a small change before it can be assembled. The output
+library of ITS has a bug that also needs a fix. Get
+[SPIRO 154](https://github.com/PDP-10/its-vault/blob/84a5e5b36c3e91ed8861615c2cd98e2a8819e544/files/klh/spiro.154)
+from the its-vault GitHub repository and
+[OUT 252](https://github.com/PDP-10/its/blob/a65a038146db7161a195f404e6640c3a7e41a386/src/klh/out.252)
+from the ITS repository. Then apply [nuuos.patch](nuuos.patch) and [out.patch](out.patch).
 
-| File on ITS | Source |
-|---|---|
-| `KLH; SPIRO 154` | [its-vault](https://github.com/PDP-10/its-vault/blob/84a5e5b36c3e91ed8861615c2cd98e2a8819e544/files/klh/spiro.154) |
-| `.MAIL.; UUOS 1` | [uuos.mid](uuos.mid) |
+```
+patch -o spiro.155 spiro.154 nuuos.patch
+patch -o out.253 out.252 out.patch
+```
 
-The original library `.MAIL.; UUOS` is lost. `uuos.mid` was written for `ctv11` and replaces the
-parts that SPIRO uses. SPIRO itself needs no changes.
+Bring the new files to ITS as `KLH; SPIRO 155` and `KLH; OUT 253`, for example on a tape written with
+[itstar](https://github.com/PDP-10/itstar). The other files of the library are part of ITS.
 
 With `ctv11` running, type these lines on an ordinary terminal. `$` stands for the escape key, and
 there is no return after `$g`.
@@ -33,6 +37,53 @@ go$g
 MIDAS asks "Color hacking?", and `YES` selects the Color TV. `logotv` turns off a check, because
 SPIRO only accepts two terminals that once stood near the TV.
 
+## Changes to SPIRO
+
+SPIRO 154 inserts the library `.MAIL.; UUOS`, which is lost. Harrenstien's later library
+`KLH; NUUOS 205` still has the old operations if the switch `$$OUUO` is set. It inserts
+`KLH; MACROS 84` and `KLH; OUT`. A first attempt in this way was made by Lars Brinkhoff in
+[the *SPIRO* issue of the ITS project](https://github.com/PDP-10/its/issues/1417).
+
+| Lines in SPIRO 154 | Change | Reason |
+|---|---|---|
+| 94 | Set `$$OUUO` and insert `KLH; NUUOS` | The old library is lost |
+| 110, 1406 | `OUTOPN` gets the type `$UCXCT` instead of `1` | NUUOS expects the type of a channel in other bits of the word. It takes the `1` for type 0, which is output to an area in memory |
+| 263 | Skip points in a script | `OUN10` in NUUOS prints a point after decimal numbers, and SPIRO rang the bell for each of them |
+| 263 | End the script at `^C` | A copied script can have up to four `^C` after its last character, and SPIRO rang the bell for each of them |
+
+ITS fills the last word of a text file with `^C`. It also notes how many characters the file has, and
+SPIRO never sees the `^C` in a script it has written itself. `:copy` in DDT loses this note, and so SPIRO
+reads the `^C` too.
+
+Decimal numbers have a point on the screen and in the scripts. The original program probably printed
+it too. Harrenstien's [MSTAT 55](https://github.com/PDP-10/its-vault/blob/master/files/ksc/mstat.55)
+from July 1976 uses `OUN10` for numbers with a point and `OUN9` for numbers without one. That is eight
+months after SPIRO 154, and no output of the original program is known.
+
+## Change to the library
+
+`OUT 252` prints the lowest negative number, `400000,,0`, wrongly. SPIRO uses it as the mark for a pen
+without a color, and in octal it came out as `-,00000000000`. SPIRO rang the bell for each comma when
+it read its script. In decimal and hexadecimal, the output was not readable at all.
+
+`OUT` makes a negative number positive before it prints the digits, but the lowest one has no
+positive counterpart and stays negative. Its digits are then negative too. The patch adds one
+instruction at `OXNTY1` that makes each digit positive, and the number is printed as `-400000000000`.
+Other numbers are printed as before.
+
+SPIRO also draws the right pictures without this fix, but it rings the bell when it reads a script.
+
+## Tests
+
+This was tested on ITS with `ctv11`. The four figures below are the same, point by point, as those of
+the unchanged SPIRO 154 with a small replacement for the lost library. Scripts written with `O` and
+read with `I` drew the same pictures again, without ringing the bell.
+
+If the answer to "Color hacking?" is `NO`, SPIRO draws on the console TV, the black and white
+terminal of the AI Lab. This version was tested with `tv11` from
+[aap/pdp11](https://github.com/aap/pdp11). It draws the same figure as the unchanged SPIRO
+with the replacement, and its scripts work too.
+
 ## Commands
 
 | Command | Meaning |
@@ -46,6 +97,8 @@ SPIRO only accepts two terminals that once stood near the TV.
 | `3` | Distance of the pen from the center of the rolling circle, 0 for its rim |
 | `S` | Radius of the whole figure, up to 225 |
 | return | Draw |
+| `O` | Write all commands since the last `Z` to the file `SPROUT >` |
+| `I` | Read commands from the file `SPRIN >` |
 | `?` | Help |
 
 Type a space after each number, also after the last one in a line. The return key then draws the
