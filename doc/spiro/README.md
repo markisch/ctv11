@@ -9,7 +9,7 @@ one. These figures are made of up to 12 curves each.
 
 SPIRO is not on the disks of ITS, and it needs a small change before it can be assembled. Get
 [SPIRO 154](https://github.com/PDP-10/its-vault/blob/84a5e5b36c3e91ed8861615c2cd98e2a8819e544/files/klh/spiro.154)
-from its-vault and apply [nuuos.patch](nuuos.patch).
+from the its-vault GitHub repository and apply [nuuos.patch](nuuos.patch).
 
 ```
 patch -o spiro.155 spiro.154 nuuos.patch
@@ -37,18 +37,19 @@ SPIRO only accepts two terminals that once stood near the TV.
 
 SPIRO 154 inserts the library `.MAIL.; UUOS`, which is lost. Harrenstien's later library
 `KLH; NUUOS 205` still has the old operations if the switch `$$OUUO` is set. It inserts
-`KLH; MACROS 84` and `KLH; OUT 252`, and none of these files has to be changed. Lars Brinkhoff first
-tried this way in [an issue of the ITS project](https://github.com/PDP-10/its/issues/1417).
+`KLH; MACROS 84` and `KLH; OUT 252`, and none of these files has to be changed. A first attempt in this way was made by Lars Brinkhoff in [the *SPIRO* issue of the ITS project](https://github.com/PDP-10/its/issues/1417).
 
 | Lines in SPIRO 154 | Change | Reason |
 |---|---|---|
 | 94 | Set `$$OUUO` and insert `KLH; NUUOS` | The old library is lost |
 | 110, 1406 | `OUTOPN` gets the type `$UCXCT` instead of `1` | NUUOS expects the type of a channel in other bits of the word. It takes the `1` for type 0, which is output to an area in memory |
-| 1411, 1424 | `OUT10` instead of `OUN10` in the script of the `O` command | `OUN10` prints a decimal point in NUUOS. When SPIRO reads the script again, it rings the bell for each point and ignores it |
 | 1142 to 1148 | `401000,,0` instead of `SETZ` as the mark for a pen without a color | NUUOS prints `SETZ`, the lowest negative number, as `-,00000000000`, and SPIRO rings the bell for the comma. SPIRO only checks that the mark is negative. The new one has zeros in the bits for the color, so the pen still becomes black when the script is read |
-| 263 | Skip the character `^C` in a script | ITS fills the last word of a file with up to four of them, and SPIRO rang the bell for each. This has nothing to do with the library |
+| 263 | Skip the characters `^C` and point in a script | ITS fills the last word of a file with up to four `^C`, and `OUN10` in NUUOS prints a point after decimal numbers. SPIRO rang the bell for each of them |
 
-The numbers on the screen still use `OUN10`, so decimal numbers have a point there.
+Decimal numbers have a point on the screen and in the scripts. The original program probably printed
+it too. Harrenstien's [MSTAT 55](https://github.com/PDP-10/its-vault/blob/master/files/ksc/mstat.55)
+from July 1976 uses `OUN10` for numbers with a point and `OUN9` for numbers without one. That is eight
+months after SPIRO 154, and no output of the original program is known.
 
 This was tested on ITS with `ctv11`. The four figures below are the same, point by point, as those of
 the unchanged SPIRO 154 with a small replacement for the lost library. Scripts written with `O` and
