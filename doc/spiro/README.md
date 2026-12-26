@@ -7,7 +7,7 @@ one. These figures are made of up to 12 curves each.
 
 ## Getting it to run
 
-SPIRO is not on the disks of ITS, and it needs a small change before it can be assembled. The output
+SPIRO is currently not on the disks of ITS, and it needs a small change before it can be assembled. The output
 library of ITS has a bug that also needs a fix. Get
 [SPIRO 154](https://github.com/PDP-10/its-vault/blob/84a5e5b36c3e91ed8861615c2cd98e2a8819e544/files/klh/spiro.154)
 from the its-vault GitHub repository and
