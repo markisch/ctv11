@@ -1,0 +1,10 @@
+--- out.252
++++ out.253
+@@ -1542,6 +1542,7 @@
+ 
+ OXNTYP:	JUMPL U3,OXNTY5		; Go print minus sign.
+ OXNTY1:	IDIVI U3,(U1)
++	MOVM U4,U4		; SETZ has no magnitude, so digits can be neg.
+ 	JUMPE U3,OXNTY2
+ 	HRLM U4,(P)		; save digit on stack.
+ 	PUSHJ P,OXNTY1

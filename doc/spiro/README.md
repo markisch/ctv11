@@ -7,16 +7,20 @@ one. These figures are made of up to 12 curves each.
 
 ## Getting it to run
 
-SPIRO is not on the disks of ITS, and it needs a small change before it can be assembled. Get
+SPIRO is not on the disks of ITS, and it needs a small change before it can be assembled. The output
+library of ITS has a bug that also needs a fix. Get
 [SPIRO 154](https://github.com/PDP-10/its-vault/blob/84a5e5b36c3e91ed8861615c2cd98e2a8819e544/files/klh/spiro.154)
-from the its-vault GitHub repository and apply [nuuos.patch](nuuos.patch).
+from the its-vault GitHub repository and
+[OUT 252](https://github.com/PDP-10/its/blob/a65a038146db7161a195f404e6640c3a7e41a386/src/klh/out.252)
+from the ITS repository. Then apply [nuuos.patch](nuuos.patch) and [out.patch](out.patch).
 
 ```
 patch -o spiro.155 spiro.154 nuuos.patch
+patch -o out.253 out.252 out.patch
 ```
 
-Bring the new file to ITS as `KLH; SPIRO 155`, for example on a tape written with
-[itstar](https://github.com/PDP-10/itstar). The library it uses is part of ITS.
+Bring the new files to ITS as `KLH; SPIRO 155` and `KLH; OUT 253`, for example on a tape written with
+[itstar](https://github.com/PDP-10/itstar). The other files of the library are part of ITS.
 
 With `ctv11` running, type these lines on an ordinary terminal. `$` stands for the escape key, and
 there is no return after `$g`.
@@ -37,19 +41,34 @@ SPIRO only accepts two terminals that once stood near the TV.
 
 SPIRO 154 inserts the library `.MAIL.; UUOS`, which is lost. Harrenstien's later library
 `KLH; NUUOS 205` still has the old operations if the switch `$$OUUO` is set. It inserts
-`KLH; MACROS 84` and `KLH; OUT 252`, and none of these files has to be changed. A first attempt in this way was made by Lars Brinkhoff in [the *SPIRO* issue of the ITS project](https://github.com/PDP-10/its/issues/1417).
+`KLH; MACROS 84` and `KLH; OUT`. A first attempt in this way was made by Lars Brinkhoff in
+[the *SPIRO* issue of the ITS project](https://github.com/PDP-10/its/issues/1417).
 
 | Lines in SPIRO 154 | Change | Reason |
 |---|---|---|
 | 94 | Set `$$OUUO` and insert `KLH; NUUOS` | The old library is lost |
 | 110, 1406 | `OUTOPN` gets the type `$UCXCT` instead of `1` | NUUOS expects the type of a channel in other bits of the word. It takes the `1` for type 0, which is output to an area in memory |
-| 1142 to 1148 | `401000,,0` instead of `SETZ` as the mark for a pen without a color | NUUOS prints `SETZ`, the lowest negative number, as `-,00000000000`, and SPIRO rings the bell for the comma. SPIRO only checks that the mark is negative. The new one has zeros in the bits for the color, so the pen still becomes black when the script is read |
 | 263 | Skip the characters `^C` and point in a script | ITS fills the last word of a file with up to four `^C`, and `OUN10` in NUUOS prints a point after decimal numbers. SPIRO rang the bell for each of them |
 
 Decimal numbers have a point on the screen and in the scripts. The original program probably printed
 it too. Harrenstien's [MSTAT 55](https://github.com/PDP-10/its-vault/blob/master/files/ksc/mstat.55)
 from July 1976 uses `OUN10` for numbers with a point and `OUN9` for numbers without one. That is eight
 months after SPIRO 154, and no output of the original program is known.
+
+## Change to the library
+
+`OUT 252` prints the lowest negative number, `400000,,0`, wrongly. SPIRO uses it as the mark for a pen
+without a color, and in octal it came out as `-,00000000000`. SPIRO rang the bell for each comma when
+it read its script. In decimal and hexadecimal, the output was not readable at all.
+
+`OUT` makes a negative number positive before it prints the digits, but the lowest one has no
+positive counterpart and stays negative. Its digits are then negative too. The patch adds one
+instruction at `OXNTY1` that makes each digit positive, and the number is printed as `-400000000000`.
+Other numbers are printed as before.
+
+SPIRO also draws the right pictures without this fix, but it rings the bell when it reads a script.
+
+## Tests
 
 This was tested on ITS with `ctv11`. The four figures below are the same, point by point, as those of
 the unchanged SPIRO 154 with a small replacement for the lost library. Scripts written with `O` and

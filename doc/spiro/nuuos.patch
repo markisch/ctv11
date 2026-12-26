@@ -29,27 +29,6 @@
  		came a,[-1,,3]
  		 jrst .+1
  		jrst getch5]
-@@ -1139,13 +1143,13 @@
- 	777000777		;#5 = r+b = MAGENTA (PURPLE)
- 	000777777		;#6 = g+b = AZURE (CYAN)
- 	0			;#7 = black
--	SETZ			;#10	4.9 SET = UNDEFINED, DEFAULT BLACK.
--	SETZ			;#11
--	SETZ			;#12
--	SETZ			;#13
--	SETZ			;#14
--	SETZ			;#15
--	SETZ			;#16
-+	401000,,0		;#10	4.9 SET = UNDEFINED, DEFAULT BLACK.
-+	401000,,0		;#11
-+	401000,,0		;#12
-+	401000,,0		;#13
-+	401000,,0		;#14
-+	401000,,0		;#15
-+	401000,,0		;#16
- bkclr:	0			;#17 background color (default black)
- 
- 	;TABLE OF ACTUAL COLOR MAPPING, AS OPPOSED TO PCLRS' DESIRED
 @@ -1403,7 +1407,7 @@
  	move a,[440700,,scrbuf]
  	movem a,script		;reset ptr
